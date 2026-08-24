@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema Judiciário - RP</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Font Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <i class="fa-solid font-bold fa-scale-balanced text-amber-500 text-2xl"></i>
+                    <span class="font-bold text-lg tracking-wider text-amber-500">PAINEL JUDICIÁRIO RP</span>
+                </div>
+                
+                <!-- Botão de Sincronização e Naves -->
+                <div class="flex items-center gap-3">
+                    <button onclick="sincronizarBancoManual()" id="btn-sync" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 transition flex items-center gap-1.5">
+                        <i id="icon-sync" class="fa-solid fa-rotate"></i> Sincronizar Banco
+                    </button>
+                    <nav class="flex space-x-2 overflow-x-auto">
+                        <button class="px-3 py-1.5 rounded-md text-xs font-medium bg-amber-500 text-slate-950 font-bold flex items-center gap-1.5">
+                            <i class="fa-solid fa-building"></i> Abertura & CNPJ
+                        </button>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- TAB UNIQUE: ABERTURA DE CNPJ E MEI -->
+        <section id="content-cnpj" class="space-y-6">
+            <h2 class="text-xl font-bold text-amber-500 border-b border-slate-700 pb-2">Abertura e Registro de CNPJ / MEI</h2>
+
+            <!-- Parte 1: Dados do Processo -->
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
+                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">1. Dados da Solicitante e Responsáveis</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Nome do Solicitante</label>
+                        <input type="text" id="cnpj-solicitante" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="Ex: João da Silva">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Passaporte do Solicitante</label>
+                        <input type="text" id="cnpj-passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="Ex: 1234">
+                    </div>
+
+                    <!-- Bloco Advogado -->
+                    <div class="md:col-span-2 border border-slate-700/60 p-4 rounded-lg bg-slate-800/50 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+                            <span class="text-sm font-semibold text-amber-500"><i class="fa-solid fa-user-tie mr-1.5"></i> Advogado Responsável</span>
+                            <label class="inline-flex items-center cursor-pointer text-xs text-amber-500">
+                                <input type="checkbox" id="chk-manual-advogado" onchange="toggleInputModo('advogado')" class="sr-only peer">
+                                <div class="relative w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
+                                <span class="ml-1.5 font-medium text-slate-400">Preenchimento Manual</span>
+                            </label>
+                        </div>
+
+                        <!-- Modo Cadastro (Select) -->
+                        <div id="box-advogado-select">
+                            <select id="cnpj-advogado-select" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500"></select>
+                        </div>
+
+                        <!-- Modo Manual (Três Campos Separados) -->
+                        <div id="box-advogado-manual" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Passaporte (Busca Aut.)</label>
+                                <input type="text" id="cnpj-adv-passaporte" oninput="buscarCadastradoManual('advogado')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: 5678">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Nome do Advogado</label>
+                                <input type="text" id="cnpj-adv-nome" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: Dr. Carlos Silva">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">ID Discord / Tag</label>
+                                <input type="text" id="cnpj-adv-discord" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: @carlos_adv">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bloco Juiz -->
+                    <div class="md:col-span-2 border border-slate-700/60 p-4 rounded-lg bg-slate-800/50 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
+                            <span class="text-sm font-semibold text-amber-500"><i class="fa-solid fa-gavel mr-1.5"></i> Juiz Responsável</span>
+                            <label class="inline-flex items-center cursor-pointer text-xs text-amber-500">
+                                <input type="checkbox" id="chk-manual-juiz" onchange="toggleInputModo('juiz')" class="sr-only peer">
+                                <div class="relative w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
+                                <span class="ml-1.5 font-medium text-slate-400">Preenchimento Manual</span>
+                            </label>
+                        </div>
+
+                        <!-- Modo Cadastro (Select) -->
+                        <div id="box-juiz-select">
+                            <select id="cnpj-juiz-select" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500"></select>
+                        </div>
+
+                        <!-- Modo Manual (Três Campos Separados) -->
+                        <div id="box-juiz-manual" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Passaporte (Busca Aut.)</label>
+                                <input type="text" id="cnpj-juiz-passaporte" oninput="buscarCadastradoManual('juiz')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: 9999">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Nome do Juiz</label>
+                                <input type="text" id="cnpj-juiz-nome" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: Dr. Roberto">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">ID Discord / Tag</label>
+                                <input type="text" id="cnpj-juiz-discord" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: @roberto_juiz">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm text-slate-400 mb-1">Link do Despacho Original</label>
+                        <input type="url" id="cnpj-link-despacho" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="https://discord.com/channels/...">
+                    </div>
+                </div>
+
+                <!-- Botões de Ação Separados -->
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button onclick="gerarAberturaProcesso()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
+                        Gerar Abertura do Processo
+                    </button>
+                    <button onclick="gerarDespachoInicial()" class="bg-slate-700 hover:bg-slate-600 text-amber-400 font-bold px-4 py-2 rounded border border-amber-500/30 transition">
+                        Gerar Despacho Inicial
+                    </button>
+                </div>
+
+                <!-- Preview Box Processo Separado -->
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-300">Número Único do Processo (Título do Tópico)</label>
+                        <button onclick="copiarTexto('out-num-processo')" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-amber-400 font-medium transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Número
+                        </button>
+                    </div>
+                    <input type="text" id="out-num-processo" readonly class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-amber-500 font-mono text-sm focus:outline-none">
+
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-300">Texto da Abertura do Processo</label>
+                        <button onclick="copiarTexto('out-texto-processo')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Processo
+                        </button>
+                    </div>
+                    <textarea id="out-texto-processo" readonly rows="7" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
+
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-300">Texto do Despacho Inicial</label>
+                        <button onclick="copiarTexto('out-texto-despacho-inicial')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Despacho Inicial
+                        </button>
+                    </div>
+                    <textarea id="out-texto-despacho-inicial" readonly rows="10" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Parte 2: Registro Oficial de CNPJ -->
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
+                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">2. Emitir Registro Nacional de CNPJ</h3>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Passaporte do Empresário</label>
+                        <input type="text" id="reg-passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Nome do Empresário</label>
+                        <input type="text" id="reg-empresario" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Nome Empresarial (Razão Social)</label>
+                        <input type="text" id="reg-razao" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Nome Fantasia</label>
+                        <input type="text" id="reg-fantasia" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Atividade Econômica</label>
+                        <input type="text" id="reg-atividade" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Sede (Endereço)</label>
+                        <input type="text" id="reg-sede" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm text-slate-400 mb-1">Situação Cadastral</label>
+                        <select id="reg-situacao" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                            <option value="[ ATIVA ]">[ ATIVA ]</option>
+                            <option value="[ REVOGADO ]">[ REVOGADO ]</option>
+                            <option value="[ ANULADO ]">[ ANULADO ]</option>
+                            <option value="[ DESATIVADO ]">[ DESATIVADO ]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button onclick="gerarFichaCNPJ()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
+                    Gerar Ficha de CNPJ
+                </button>
+
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-300">Ficha Formatada de Registro de CNPJ</label>
+                        <button onclick="copiarTexto('out-ficha-cnpj')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Registro
+                        </button>
+                    </div>
+                    <textarea id="out-ficha-cnpj" readonly rows="12" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
+                </div>
+            </div>
+
+            <!-- Parte 3: Despacho Final e Encerramento -->
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
+                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">3. Despacho Final / Encerramento do Processo</h3>
+
+                <button onclick="gerarDespachoFinalCNPJ()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
+                    Gerar Despacho Final & Encerramento
+                </button>
+
+                <div class="space-y-3 pt-2">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-semibold text-slate-300">Texto do Despacho Final e Arquivamento</label>
+                        <button onclick="copiarTexto('out-despacho-final')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
+                            <i class="fa-regular fa-copy mr-1"></i> Copiar Despacho Final
+                        </button>
+                    </div>
+                    <textarea id="out-despacho-final" readonly rows="10" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Configuração do Firebase Realtime Database
+        const firebaseConfig = {
+            databaseURL: "https://sistema-judiciario-rp-default-rtdb.firebaseio.com"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+
+        let equipeData = {};
+
+        // Sincronização manual acionada pelo botão
+        function sincronizarBancoManual() {
+            const icon = document.getElementById('icon-sync');
+            icon.classList.add('fa-spin');
+
+            db.ref('equipe').once('value').then(snapshot => {
+                processarDadosEquipe(snapshot.val());
+                setTimeout(() => {
+                    icon.classList.remove('fa-spin');
+                    alert('Banco de dados sincronizado com sucesso!');
+                }, 400);
+            }).catch(err => {
+                icon.classList.remove('fa-spin');
+                console.error("Erro ao sincronizar:", err);
+                alert('Erro ao conectar com o banco de dados.');
+            });
+        }
+
+        // Carregamento contínuo em tempo real
+        function carregarEquipe() {
+            db.ref('equipe').on('value', snapshot => {
+                processarDadosEquipe(snapshot.val());
+            });
+        }
+
+        // Processa os dados retornados do banco e popula os campos
+        function processarDadosEquipe(dados) {
+            equipeData = dados || {};
+            
+            const advSelect = document.getElementById('cnpj-advogado-select');
+            const juizSelect = document.getElementById('cnpj-juiz-select');
+
+            advSelect.innerHTML = '<option value="">Selecionar Advogado...</option>';
+            juizSelect.innerHTML = '<option value="">Selecionar Juiz...</option>';
+
+            let totalAdv = 0;
+            let totalJuiz = 0;
+
+            Object.values(equipeData).forEach(membro => {
+                if (!membro) return;
+
+                const infoObj = JSON.stringify({
+                    nome: membro.nome || '',
+                    passaporte: membro.passaporte || '',
+                    discord: membro.discord || ''
+                });
+
+                const labelTexto = `${membro.nome || 'Sem Nome'} ${membro.passaporte ? '| Passaporte: '+membro.passaporte : ''} ${membro.discord ? '('+membro.discord+')' : ''}`;
+                const option = `<option value='${infoObj}'>${labelTexto}</option>`;
+
+                const cargoFormatado = (membro.cargo || '').toString().toLowerCase().trim();
+
+                if (cargoFormatado.includes('adv')) {
+                    advSelect.innerHTML += option;
+                    totalAdv++;
+                }
+                
+                if (cargoFormatado.includes('jui') || cargoFormatado.includes('juí')) {
+                    juizSelect.innerHTML += option;
+                    totalJuiz++;
+                }
+            });
+
+            if (totalAdv === 0) advSelect.innerHTML = '<option value="">Nenhum advogado encontrado</option>';
+            if (totalJuiz === 0) juizSelect.innerHTML = '<option value="">Nenhum juiz encontrado</option>';
+        }
+
+        // Busca automática ao digitar o Passaporte no modo manual
+        function buscarCadastradoManual(tipo) {
+            const prefixoId = tipo === 'advogado' ? 'adv' : 'juiz';
+            const passVal = document.getElementById(`cnpj-${prefixoId}-passaporte`).value.trim();
+            const inputNome = document.getElementById(`cnpj-${prefixoId}-nome`);
+            const inputDiscord = document.getElementById(`cnpj-${prefixoId}-discord`);
+
+            if (!passVal) return;
+
+            const membroEncontrado = Object.values(equipeData).find(m => {
+                if (!m || !m.passaporte) return false;
+                
+                const passMatch = String(m.passaporte).trim() === passVal;
+                const cargoFormatado = (m.cargo || '').toString().toLowerCase().trim();
+                
+                if (tipo === 'advogado') {
+                    return passMatch && cargoFormatado.includes('adv');
+                } else {
+                    return passMatch && (cargoFormatado.includes('jui') || cargoFormatado.includes('juí'));
+                }
+            });
+
+            if (membroEncontrado) {
+                inputNome.value = membroEncontrado.nome || '';
+                inputDiscord.value = membroEncontrado.discord || '';
+            }
+        }
+
+        function toggleInputModo(tipo) {
+            const isManual = document.getElementById(`chk-manual-${tipo}`).checked;
+            const boxSelect = document.getElementById(`box-${tipo}-select`);
+            const boxManual = document.getElementById(`box-${tipo}-manual`);
+
+            if (isManual) {
+                boxSelect.classList.add('hidden');
+                boxManual.classList.remove('hidden');
+            } else {
+                boxManual.classList.add('hidden');
+                boxSelect.classList.remove('hidden');
+            }
+        }
+
+        function obterTextoResponsavel(tipo) {
+            const isManual = document.getElementById(`chk-manual-${tipo}`).checked;
+
+            if (isManual) {
+                const prefixoId = tipo === 'advogado' ? 'adv' : 'juiz';
+                const nome = document.getElementById(`cnpj-${prefixoId}-nome`).value.trim();
+                const passaporte = document.getElementById(`cnpj-${prefixoId}-passaporte`).value.trim();
+                const discord = document.getElementById(`cnpj-${prefixoId}-discord`).value.trim();
+
+                if (!nome && !passaporte && !discord) return 'N/A';
+
+                let txt = nome || 'N/A';
+                if (passaporte) txt += ` | Passaporte: ${passaporte}`;
+                if (discord) txt += ` (${discord})`;
+                return txt;
+            } else {
+                const valSelect = document.getElementById(`cnpj-${tipo}-select`).value;
+                if (!valSelect) return 'N/A';
+
+                try {
+                    const data = JSON.parse(valSelect);
+                    let txt = data.nome || 'N/A';
+                    if (data.passaporte) txt += ` | Passaporte: ${data.passaporte}`;
+                    if (data.discord) txt += ` (${data.discord})`;
+                    return txt;
+                } catch(e) {
+                    return valSelect || 'N/A';
+                }
+            }
+        }
+
+        function gerarAberturaProcesso() {
+            const hoje = new Date();
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            const ano = hoje.getFullYear();
+
+            const digitoAleatorio = Math.floor(Math.random() * 9) + 1;
+            const numProcesso = `PROCESSO Nº ${digitoAleatorio}${dia}/${mes}/${ano}`;
+
+            const solicitante = document.getElementById('cnpj-solicitante').value || 'N/A';
+            const passaporte = document.getElementById('cnpj-passaporte').value || 'N/A';
+            const advogado = obterTextoResponsavel('advogado');
+            const juiz = obterTextoResponsavel('juiz');
+            const linkDespacho = document.getElementById('cnpj-link-despacho').value || 'N/A';
+
+            document.getElementById('out-num-processo').value = numProcesso;
+
+            const textoProcesso = `${numProcesso}
+Nome do Solicitante: ${solicitante}
+Passaporte: ${passaporte}
+Motivo: SOLICITAÇÃO DE ABERTURA DE CNPJ E - MEI
+Advogado: ${advogado}
+Juiz: ${juiz}
+Despacho original: ${linkDespacho}`;
+
+            document.getElementById('out-texto-processo').value = textoProcesso;
+        }
+
+        function gerarDespachoInicial() {
+            const juiz = obterTextoResponsavel('juiz');
+
+            const textoDespachoInicial = `⚖️ DESPACHO INICIAL - ADMISSIBILIDADE E ENCAMINHAMENTO
+
+**Vistos, etc.**
+Trata-se de pedido de abertura de CNPJ - MEI, nos termos estabelecidos na Lei de empresas.
+
+1. DECISÃO:
+
+Diante do cumprimento dos requisitos objetivos, DEFIRO o processamento do feito.
+
+2. DETERMINAÇÕES:
+
+A) AO REQUERENTE: Deverá apresentar no prazo de no máximo 72 horas, uma apresentação da proposta da empresa contendo:
+
+- Razão social (NOME EMPRESARIAL);
+- Nome Fantasia 
+- Logomarca;
+- Área de atuação;
+- Responsáveis Legais;
+- Sede ou local de atuação;
+- Veículos utilizados; (se houver)
+- Fardamento dos Funcionários. (se houver)
+
+B) À PREFEITURA: Deverá analisar a proposta publicada em prazo de 48h após a notificação da publicação da proposta.
+
+Publique-se.
+
+**Juiz:** ${juiz}`;
+
+            document.getElementById('out-texto-despacho-inicial').value = textoDespachoInicial;
+        }
+
+        function gerarFichaCNPJ() {
+            const numAleatorio = Math.floor(10000 + Math.random() * 90000);
+            const cnpjNum = `${numAleatorio.toString().slice(0, 2)}.${numAleatorio.toString().slice(2)}/0001-01`;
+
+            const hoje = new Date();
+            const dataAbertura = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
+
+            const passaporte = document.getElementById('reg-passaporte').value || 'N/A';
+            const empresario = document.getElementById('reg-empresario').value || 'N/A';
+            const razao = document.getElementById('reg-razao').value || 'N/A';
+            const fantasia = document.getElementById('reg-fantasia').value || 'N/A';
+            const atividade = document.getElementById('reg-atividade').value || 'N/A';
+            const sede = document.getElementById('reg-sede').value || 'N/A';
+            const situacao = document.getElementById('reg-situacao').value;
+
+            const ficha = `=========================================
+      REGISTRO NACIONAL DE CNPJ
+=========================================
+NÚMERO ÚNICO: ${cnpjNum}
+SITUAÇÃO: ${situacao}
+
+PASSAPORTE DO EMPRESÁRIO: ${passaporte}
+NOME DO EMPRESÁRIO: ${empresario}
+NOME EMPRESARIAL: ${razao}
+NOME FANTASIA: ${fantasia}
+
+ATIVIDADE ECONÔMICA: ${atividade}
+
+SEDE (ENDEREÇO): ${sede}
+
+DATA DE ABERTURA: ${dataAbertura}
+=========================================`;
+
+            document.getElementById('out-ficha-cnpj').value = ficha;
+        }
+
+        function gerarDespachoFinalCNPJ() {
+            const juiz = obterTextoResponsavel('juiz');
+            
+            const textoFinal = `⚖️ DESPACHO FINAL - HOMOLOGAÇÃO E ENCERRAMENTO
+
+**Vistos, etc.**
+Analisados os autos, constata-se a integral aprovação das etapas regulamentares pela PREFEITURA e pelos órgãos competentes, bem como a prévia expedição da respectiva Ficha de REGISTRO NACIONAL DE CNPJ.
+
+1. DECISÃO:
+HOMOLOGO a concessão e dou por formalmente CONCLUÍDO o processo de abertura de CNPJ / MEI.
+
+2. DETERMINAÇÕES:
+- Certifique-se o registro emitido nos autos.
+- Proceda-se ao imediato ENCERRAMENTO E ARQUIVAMENTO definitivo dos presentes autos.
+
+Publique-se, Cumpra-se e Arquive-se.
+
+**Juiz:** ${juiz}`;
+
+            document.getElementById('out-despacho-final').value = textoFinal;
+        }
+
+        function copiarTexto(elementId) {
+            const input = document.getElementById(elementId);
+            input.select();
+            document.execCommand('copy');
+            alert('Copiado para a área de transferência!');
+        }
+
+        window.onload = function() {
+            carregarEquipe();
+        };
+    </script>
+</body>
+</html>
