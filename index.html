@@ -294,6 +294,46 @@
             let totalAdv = 0;
             let totalJuiz = 0;
 
+            // Percorre cada categoria (Advogado, Juiz, Psicologo, etc.) do banco
+            Object.keys(equipeData).forEach(categoriaKey => {
+                const categoriaVal = equipeData[categoriaKey];
+                if (!categoriaVal) return;
+
+                // Converte os membros da categoria em lista
+                const membros = Array.isArray(categoriaVal) ? categoriaVal : Object.values(categoriaVal);
+                const categoriaLower = categoriaKey.toLowerCase();
+
+                membros.forEach(membro => {
+                    if (!membro) return;
+
+                    const infoObj = JSON.stringify({
+                        nome: membro.nome || '',
+                        passaporte: membro.passaporte || '',
+                        discord: membro.discord || ''
+                    });
+
+                    const labelTexto = `${membro.nome || 'Sem Nome'} ${membro.passaporte ? '| Passaporte: '+membro.passaporte : ''} ${membro.discord ? '('+membro.discord+')' : ''}`;
+                    const option = `<option value='${infoObj}'>${labelTexto}</option>`;
+
+                    if (categoriaLower.includes('adv')) {
+                        advSelect.innerHTML += option;
+                        totalAdv++;
+                    }
+                    
+                    if (categoriaLower.includes('jui') || categoriaLower.includes('juí')) {
+                        juizSelect.innerHTML += option;
+                        totalJuiz++;
+                    }
+                });
+            });
+
+            if (totalAdv === 0) advSelect.innerHTML = '<option value="">Nenhum advogado encontrado</option>';
+            if (totalJuiz === 0) juizSelect.innerHTML = '<option value="">Nenhum juiz encontrado</option>';
+        }
+
+            let totalAdv = 0;
+            let totalJuiz = 0;
+
             Object.values(equipeData).forEach(membro => {
                 if (!membro) return;
 
