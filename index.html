@@ -3,568 +3,1298 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sistema Judiciário - RP</title>
+    <title>Sistema Judiciário RP</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- FontAwesome Font Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
 
     <!-- Header Navigation -->
     <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
+            <div class="flex flex-wrap items-center justify-between min-h-16 py-2 gap-3">
                 <div class="flex items-center space-x-3">
-                    <i class="fa-solid font-bold fa-scale-balanced text-amber-500 text-2xl"></i>
-                    <span class="font-bold text-lg tracking-wider text-amber-500">PAINEL JUDICIÁRIO RP</span>
+                    <i id="mainIcon" class="fa-solid fa-scale-balanced text-amber-500 text-2xl"></i>
+                    <div>
+                        <span id="mainTitle" class="font-bold text-lg tracking-wider text-amber-500 block leading-tight">SISTEMA JUDICIÁRIO RP</span>
+                        <span id="mainSubtitle" class="text-[11px] text-slate-400 uppercase tracking-widest block">Módulo de Despachos e Portes</span>
+                    </div>
                 </div>
                 
-                <!-- Botão de Sincronização e Naves -->
-                <div class="flex items-center gap-3">
-                    <button onclick="sincronizarBancoManual()" id="btn-sync" class="px-3 py-1.5 rounded-md text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 transition flex items-center gap-1.5">
-                        <i id="icon-sync" class="fa-solid fa-rotate"></i> Sincronizar Banco
+                <!-- Navigation Tabs -->
+                <nav class="flex flex-wrap gap-2">
+                    <button id="tabDespachosBtn" onclick="switchModule('despachos', this)" class="tab-btn px-3 py-2 rounded-md text-xs font-bold transition-colors bg-amber-500 text-slate-950 flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-signature"></i> Despachos
                     </button>
-                    <nav class="flex space-x-2 overflow-x-auto">
-                        <button class="px-3 py-1.5 rounded-md text-xs font-medium bg-amber-500 text-slate-950 font-bold flex items-center gap-1.5">
-                            <i class="fa-solid fa-building"></i> Abertura & CNPJ
-                        </button>
-                    </nav>
-                </div>
+                    <button id="tabTaxasBtn" onclick="switchModule('taxas', this)" class="tab-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center gap-1.5">
+                        <i class="fa-solid fa-calculator"></i> Calculadora de Taxa
+                    </button>
+                    <button id="tabGerenciamentoBtn" onclick="switchModule('gerenciamento', this)" class="tab-btn px-3 py-2 rounded-md text-xs font-semibold transition-colors bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
+                        <i class="fa-solid fa-users-gear"></i> Gerenciar Equipe
+                    </button>
+                </nav>
             </div>
         </div>
     </header>
 
     <!-- Main Container -->
-    <main class="flex-grow max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
+    <main class="flex-grow max-w-5xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-        <!-- TAB UNIQUE: ABERTURA DE CNPJ E MEI -->
-        <section id="content-cnpj" class="space-y-6">
-            <h2 class="text-xl font-bold text-amber-500 border-b border-slate-700 pb-2">Abertura e Registro de CNPJ / MEI</h2>
+        <!-- ================= MÓDULO 1: DESPACHOS ================= -->
+        <section id="moduleDespachos" class="module-section space-y-6">
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-5">
+                <h2 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
+                    <i class="fa-solid fa-gavel mr-2"></i> Emissão de Despachos e Porte de Arma
+                </h2>
 
-            <!-- Parte 1: Dados do Processo -->
-            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
-                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">1. Dados da Solicitante e Responsáveis</h3>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label for="statusSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Selecione o Status do Processo</label>
+                    <select id="statusSelect" onchange="toggleFields()" class="w-full bg-slate-900 border border-slate-700 rounded p-2.5 text-white focus:outline-none focus:border-amber-500">
+                        <option value="1">🧠 STATUS: AGUARDANDO LAUDO PSICOLÓGICO</option>
+                        <option value="2">🎯 STATUS: AGUARDANDO TESTE DE TIROS</option>
+                        <option value="3">📄 STATUS: AGUARDANDO EMISSÃO E ENTREGA DO PORTE DE ARMA</option>
+                        <option value="4">✅ STATUS: PORTE EMITIDO (SENTENÇA FINAL)</option>
+                        <option value="5">👮 STATUS: AGENTE DE SEGURANÇA / POLICIAL (ISENTO DE TESTES)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2 border-t border-slate-700/70">
                     <div>
-                        <label class="block text-sm text-slate-400 mb-1">Nome do Solicitante</label>
-                        <input type="text" id="cnpj-solicitante" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="Ex: João da Silva">
+                        <label for="nomeAutor" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nome do Requerente / Autor</label>
+                        <input type="text" id="nomeAutor" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: WANDINHA ADDAMS" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
                     </div>
                     <div>
-                        <label class="block text-sm text-slate-400 mb-1">Passaporte do Solicitante</label>
-                        <input type="text" id="cnpj-passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="Ex: 1234">
+                        <label for="passaporteAutor" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Passaporte / RG / Matrícula</label>
+                        <input type="text" id="passaporteAutor" placeholder="Ex: 137081" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
                     </div>
-
-                    <!-- Bloco Advogado -->
-                    <div class="md:col-span-2 border border-slate-700/60 p-4 rounded-lg bg-slate-800/50 space-y-3">
-                        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
-                            <span class="text-sm font-semibold text-amber-500"><i class="fa-solid fa-user-tie mr-1.5"></i> Advogado Responsável</span>
-                            <label class="inline-flex items-center cursor-pointer text-xs text-amber-500">
-                                <input type="checkbox" id="chk-manual-advogado" onchange="toggleInputModo('advogado')" class="sr-only peer">
-                                <div class="relative w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
-                                <span class="ml-1.5 font-medium text-slate-400">Preenchimento Manual</span>
-                            </label>
-                        </div>
-
-                        <!-- Modo Cadastro (Select) -->
-                        <div id="box-advogado-select">
-                            <select id="cnpj-advogado-select" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500"></select>
-                        </div>
-
-                        <!-- Modo Manual (Três Campos Separados) -->
-                        <div id="box-advogado-manual" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">Passaporte (Busca Aut.)</label>
-                                <input type="text" id="cnpj-adv-passaporte" oninput="buscarCadastradoManual('advogado')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: 5678">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">Nome do Advogado</label>
-                                <input type="text" id="cnpj-adv-nome" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: Dr. Carlos Silva">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">ID Discord / Tag</label>
-                                <input type="text" id="cnpj-adv-discord" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: @carlos_adv">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Bloco Juiz -->
-                    <div class="md:col-span-2 border border-slate-700/60 p-4 rounded-lg bg-slate-800/50 space-y-3">
-                        <div class="flex items-center justify-between border-b border-slate-700/60 pb-2">
-                            <span class="text-sm font-semibold text-amber-500"><i class="fa-solid fa-gavel mr-1.5"></i> Juiz Responsável</span>
-                            <label class="inline-flex items-center cursor-pointer text-xs text-amber-500">
-                                <input type="checkbox" id="chk-manual-juiz" onchange="toggleInputModo('juiz')" class="sr-only peer">
-                                <div class="relative w-7 h-4 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500"></div>
-                                <span class="ml-1.5 font-medium text-slate-400">Preenchimento Manual</span>
-                            </label>
-                        </div>
-
-                        <!-- Modo Cadastro (Select) -->
-                        <div id="box-juiz-select">
-                            <select id="cnpj-juiz-select" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500"></select>
-                        </div>
-
-                        <!-- Modo Manual (Três Campos Separados) -->
-                        <div id="box-juiz-manual" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3">
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">Passaporte (Busca Aut.)</label>
-                                <input type="text" id="cnpj-juiz-passaporte" oninput="buscarCadastradoManual('juiz')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: 9999">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">Nome do Juiz</label>
-                                <input type="text" id="cnpj-juiz-nome" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: Dr. Roberto">
-                            </div>
-                            <div>
-                                <label class="block text-xs text-slate-400 mb-1">ID Discord / Tag</label>
-                                <input type="text" id="cnpj-juiz-discord" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500" placeholder="Ex: @roberto_juiz">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="md:col-span-2">
-                        <label class="block text-sm text-slate-400 mb-1">Link do Despacho Original</label>
-                        <input type="url" id="cnpj-link-despacho" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="https://discord.com/channels/...">
+                    <div>
+                        <label for="idAutor" class="block text-xs font-semibold uppercase text-slate-400 mb-1">ID do Discord - Requerente</label>
+                        <input type="text" id="idAutor" placeholder="Ex: 538874591083364383" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
                     </div>
                 </div>
 
-                <!-- Botões de Ação Separados -->
-                <div class="flex flex-wrap gap-3 pt-2">
-                    <button onclick="gerarAberturaProcesso()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
-                        Gerar Abertura do Processo
-                    </button>
-                    <button onclick="gerarDespachoInicial()" class="bg-slate-700 hover:bg-slate-600 text-amber-400 font-bold px-4 py-2 rounded border border-amber-500/30 transition">
-                        Gerar Despacho Inicial
-                    </button>
-                </div>
-
-                <!-- Preview Box Processo Separado -->
-                <div class="space-y-3 pt-2">
-                    <div class="flex items-center justify-between">
-                        <label class="text-sm font-semibold text-slate-300">Número Único do Processo (Título do Tópico)</label>
-                        <button onclick="copiarTexto('out-num-processo')" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded text-amber-400 font-medium transition">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar Número
-                        </button>
-                    </div>
-                    <input type="text" id="out-num-processo" readonly class="w-full bg-slate-950 border border-slate-700 rounded p-2 text-amber-500 font-mono text-sm focus:outline-none">
-
-                    <div class="flex items-center justify-between">
-                        <label class="text-sm font-semibold text-slate-300">Texto da Abertura do Processo</label>
-                        <button onclick="copiarTexto('out-texto-processo')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar Processo
-                        </button>
-                    </div>
-                    <textarea id="out-texto-processo" readonly rows="7" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
-
-                    <div class="flex items-center justify-between">
-                        <label class="text-sm font-semibold text-slate-300">Texto do Despacho Inicial</label>
-                        <button onclick="copiarTexto('out-texto-despacho-inicial')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar Despacho Inicial
-                        </button>
-                    </div>
-                    <textarea id="out-texto-despacho-inicial" readonly rows="10" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
-                </div>
-            </div>
-
-            <!-- Parte 2: Registro Oficial de CNPJ -->
-            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
-                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">2. Emitir Registro Nacional de CNPJ</h3>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Passaporte do Empresário</label>
-                        <input type="text" id="reg-passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Nome do Empresário</label>
-                        <input type="text" id="reg-empresario" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Nome Empresarial (Razão Social)</label>
-                        <input type="text" id="reg-razao" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Nome Fantasia</label>
-                        <input type="text" id="reg-fantasia" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Atividade Econômica</label>
-                        <input type="text" id="reg-atividade" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Sede (Endereço)</label>
-                        <input type="text" id="reg-sede" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                    </div>
-                    <div>
-                        <label class="block text-sm text-slate-400 mb-1">Situação Cadastral</label>
-                        <select id="reg-situacao" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
-                            <option value="[ ATIVA ]">[ ATIVA ]</option>
-                            <option value="[ REVOGADO ]">[ REVOGADO ]</option>
-                            <option value="[ ANULADO ]">[ ANULADO ]</option>
-                            <option value="[ DESATIVADO ]">[ DESATIVADO ]</option>
-                        </select>
+                <!-- SELEÇÃO DE ADVOGADO -->
+                <div class="border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-3">
+                    <label for="selectAdvogado" class="block text-xs font-semibold uppercase text-amber-500">
+                        <i class="fa-solid fa-user-tie mr-1.5"></i> Selecione o Advogado
+                    </label>
+                    <select id="selectAdvogado" onchange="toggleManualInput('Advogado')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="manual">Outro (Digitar Manualmente abaixo)</option>
+                    </select>
+                    <div id="manualAdvogadoBox" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-700/50">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome do Advogado Manual</label>
+                            <input type="text" id="nomeAdvogadoManual" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: DR. BRUNO PRADO" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Passaporte Manual</label>
+                            <input type="text" id="idInGameAdvogadoManual" placeholder="Ex: 115237" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ID Discord - Advogado</label>
+                            <input type="text" id="idAdvogadoManual" placeholder="Ex: 533273417290350613" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
                     </div>
                 </div>
 
-                <button onclick="gerarFichaCNPJ()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
-                    Gerar Ficha de CNPJ
-                </button>
-
-                <div class="space-y-3 pt-2">
-                    <div class="flex items-center justify-between">
-                        <label class="text-sm font-semibold text-slate-300">Ficha Formatada de Registro de CNPJ</label>
-                        <button onclick="copiarTexto('out-ficha-cnpj')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar Registro
-                        </button>
+                <!-- SELEÇÃO DE JUIZ -->
+                <div class="border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-3">
+                    <label for="selectJuiz" class="block text-xs font-semibold uppercase text-amber-500">
+                        <i class="fa-solid fa-gavel mr-1.5"></i> Selecione o Juiz
+                    </label>
+                    <select id="selectJuiz" onchange="toggleManualInput('Juiz')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="manual">Outro (Digitar Manualmente abaixo)</option>
+                    </select>
+                    <div id="manualJuizBox" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-700/50">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome do Juiz Manual</label>
+                            <input type="text" id="nomeJuizManual" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: MAGISTRADO ZECA" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Passaporte Manual</label>
+                            <input type="text" id="idInGameJuizManual" placeholder="Ex: 181871" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ID Discord - Juiz</label>
+                            <input type="text" id="idJuizManual" placeholder="Ex: 1223410694943150221" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
                     </div>
-                    <textarea id="out-ficha-cnpj" readonly rows="12" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
                 </div>
-            </div>
 
-            <!-- Parte 3: Despacho Final e Encerramento -->
-            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
-                <h3 class="text-lg font-semibold text-slate-200 border-b border-slate-700 pb-2">3. Despacho Final / Encerramento do Processo</h3>
-
-                <button onclick="gerarDespachoFinalCNPJ()" class="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold px-4 py-2 rounded transition">
-                    Gerar Despacho Final & Encerramento
-                </button>
-
-                <div class="space-y-3 pt-2">
-                    <div class="flex items-center justify-between">
-                        <label class="text-sm font-semibold text-slate-300">Texto do Despacho Final e Arquivamento</label>
-                        <button onclick="copiarTexto('out-despacho-final')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1 rounded text-white font-bold transition">
-                            <i class="fa-regular fa-copy mr-1"></i> Copiar Despacho Final
-                        </button>
+                <!-- SELEÇÃO DE PSICÓLOGO -->
+                <div id="fieldPsicologoCompleto" class="hidden border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-3">
+                    <label for="selectPsicologo" class="block text-xs font-semibold uppercase text-amber-500">
+                        <i class="fa-solid fa-brain mr-1.5"></i> Selecione o Psicólogo
+                    </label>
+                    <select id="selectPsicologo" onchange="toggleManualInput('Psicologo')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="manual">Outro (Digitar Manualmente abaixo)</option>
+                    </select>
+                    <div id="manualPsicologoBox" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-700/50">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome do Psicólogo Manual</label>
+                            <input type="text" id="nomePsicologoManual" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: DRA. CARINE S." class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Passaporte Manual</label>
+                            <input type="text" id="idInGamePsicologoManual" placeholder="Ex: 305" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ID Discord - Psicólogo</label>
+                            <input type="text" id="idPsicologoManual" placeholder="Ex: 1391560933297488035" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
                     </div>
-                    <textarea id="out-despacho-final" readonly rows="10" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none resize-none"></textarea>
+                </div>
+
+                <!-- SELEÇÃO DE INSTRUTOR DE TIROS -->
+                <div id="fieldTirosCompleto" class="hidden border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-3">
+                    <label for="selectTiros" class="block text-xs font-semibold uppercase text-amber-500">
+                        <i class="fa-solid fa-crosshairs mr-1.5"></i> Selecione o Responsável pelo Teste de Tiros
+                    </label>
+                    <select id="selectTiros" onchange="toggleManualInput('Tiros')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                        <option value="manual">Outro (Digitar Manualmente abaixo)</option>
+                    </select>
+                    <div id="manualTirosBox" class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-slate-700/50">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Nome do Resp. Tiros Manual</label>
+                            <input type="text" id="nomeTirosManual" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: HÉLIO" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Função / Cargo (Ex: Delegado, Escrivão 4)</label>
+                            <input type="text" id="funcaoTirosManual" placeholder="Ex: Delegado, Coordenador" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Passaporte Manual</label>
+                            <input type="text" id="idInGameTirosManual" placeholder="Ex: 153565" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ID Discord - Resp. Tiros</label>
+                            <input type="text" id="idTirosManual" placeholder="Ex: 699049464249319625" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ARMAMENTO AUTORIZADO -->
+                <div id="fieldArmamento" class="hidden">
+                    <label for="txtArmamento" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Armamento Autorizado</label>
+                    <input type="text" id="txtArmamento" value="PX4 com 80 munições" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
                 </div>
             </div>
         </section>
 
+        <!-- ================= MÓDULO 2: CALCULADORA DE REABILITAÇÃO ================= -->
+        <section id="moduleTaxas" class="module-section hidden space-y-6">
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-5">
+                <h2 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
+                    <i class="fa-solid fa-calculator mr-2"></i> Calculadora de Taxa de Reabilitação
+                </h2>
+
+                <div id="prisaoContainer" class="space-y-3">
+                    <div class="prisaon-row flex flex-wrap items-end gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-700">
+                        <div class="flex-1 min-w-[120px]">
+                            <label class="block text-xs text-slate-400 mb-1">Horas</label>
+                            <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                        </div>
+                        <div class="flex-1 min-w-[120px]">
+                            <label class="block text-xs text-slate-400 mb-1">Minutos</label>
+                            <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                        </div>
+                        <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
+                            Excluir
+                        </button>
+                    </div>
+                </div>
+
+                <button onclick="addPrisaoRow()" class="bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 font-bold px-4 py-2 rounded text-xs transition inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> Adicionar Prisão
+                </button>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-slate-700">
+                    <!-- Juiz Reabilitação -->
+                    <div class="border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-2">
+                        <label for="selectReabJuiz" class="block text-xs font-semibold uppercase text-amber-500">Juiz - Selecionar</label>
+                        <select id="selectReabJuiz" onchange="toggleManualInput('ReabJuiz')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <option value="manual">Outro (Digitar Manualmente)</option>
+                        </select>
+                        <div id="manualReabJuizBox" class="space-y-2 pt-2">
+                            <input type="text" id="reabJuizNomeManual" oninput="this.value = this.value.toUpperCase()" placeholder="Nome do Juiz" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <input type="text" id="reabJuizIdInGameManual" placeholder="Passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <input type="text" id="reabJuizIdManual" placeholder="ID Discord do Juiz" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+
+                    <!-- Advogado Reabilitação -->
+                    <div class="border border-slate-700/60 p-4 rounded-lg bg-slate-900/40 space-y-2">
+                        <label for="selectReabAdv" class="block text-xs font-semibold uppercase text-amber-500">Advogado - Selecionar</label>
+                        <select id="selectReabAdv" onchange="toggleManualInput('ReabAdv')" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <option value="manual">Outro (Digitar Manualmente)</option>
+                        </select>
+                        <div id="manualReabAdvBox" class="space-y-2 pt-2">
+                            <input type="text" id="reabAdvNomeManual" oninput="this.value = this.value.toUpperCase()" placeholder="Nome do Advogado" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <input type="text" id="reabAdvIdInGameManual" placeholder="Passaporte" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                            <input type="text" id="reabAdvIdManual" placeholder="ID Discord do Advogado" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nome Cliente</label>
+                        <input type="text" id="reabClienteNome" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: HENRIQUE JOSE" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cliente - ID Discord</label>
+                        <input type="text" id="reabClienteId" placeholder="Ex: 780835619727212575" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cliente - Passaporte</label>
+                        <input type="text" id="reabClienteRP" placeholder="Ex: 1982" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-700 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
+                    <div class="text-sm text-slate-400">
+                        Meses Totais: <span id="lblMeses" class="text-xl font-bold text-amber-500 ml-1">0</span>
+                    </div>
+                    <div class="text-sm text-slate-400">
+                        Valor da Taxa: <span id="lblTaxa" class="text-xl font-bold text-emerald-400 ml-1">R$ 0,00</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= MÓDULO 3: GERENCIAMENTO DE EQUIPE ================= -->
+        <section id="moduleGerenciamento" class="module-section hidden space-y-6">
+            <!-- Formulário de Cadastro -->
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
+                <h2 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
+                    <i class="fa-solid fa-user-plus mr-2"></i> Cadastrar Novo Integrante (Nuvem em Tempo Real)
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="cadTipo" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tipo de Cargo</label>
+                        <select id="cadTipo" onchange="toggleCadFuncaoField()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                            <option value="Juiz">Juiz</option>
+                            <option value="Advogado">Advogado</option>
+                            <option value="Psicologo">Psicólogo</option>
+                            <option value="Tiros">Instrutor / Responsável por Tiros</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="cadStatus" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Status Inicial</label>
+                        <select id="cadStatus" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                            <option value="ativo">✅ Ativo (Aparece nas listas)</option>
+                            <option value="inativo">⏸️ Inativo (Oculto nas listas)</option>
+                        </select>
+                    </div>
+
+                    <div id="groupCadFuncao" class="hidden md:col-span-2">
+                        <label for="cadFuncao" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Função / Patente / Cargo Corporativo (Apenas p/ Instrutores de Tiros)</label>
+                        <input type="text" id="cadFuncao" placeholder="Ex: Delegado, Escrivão 4, Escrivão 3, Coordenador" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label for="cadNome" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nome Completo / Prefixo</label>
+                        <input type="text" id="cadNome" oninput="this.value = this.value.toUpperCase()" placeholder="Ex: ADV. BRUNO, JUIZ ZECA ou PSIC. CARINE" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div>
+                        <label for="cadIdInGame" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Passaporte</label>
+                        <input type="text" id="cadIdInGame" placeholder="Ex: 137035" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label for="cadIdDiscord" class="block text-xs font-semibold uppercase text-slate-400 mb-1">ID do Discord</label>
+                        <input type="text" id="cadIdDiscord" placeholder="Ex: 780835619727212575" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    </div>
+                </div>
+
+                <button onclick="salvarNovoMembro()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2.5 rounded transition">
+                    Salvar em Nuvem Sincronizada
+                </button>
+            </div>
+
+            <!-- Lista de Integrantes -->
+            <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700 pb-2">
+                    <h3 class="text-lg font-bold text-amber-500">
+                        <i class="fa-solid fa-users mr-2"></i> Integrantes Cadastrados (Ativos e Inativos)
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="exportarBackupManual()" class="text-xs bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Exportar (.json)
+                        </button>
+                        <button onclick="document.getElementById('fileImportInput').click()" class="text-xs bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded font-semibold transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-upload"></i> Importar (.json)
+                        </button>
+                        <input type="file" id="fileImportInput" accept=".json" class="hidden" onchange="importarBackupManual(event)">
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-400">
+                    <i class="fa-solid fa-circle-info text-amber-500 mr-1"></i> Integrantes marcados como <strong>INATIVOS</strong> ficam salvos no banco, mas não aparecem nas caixas de seleção das abas <em>Despachos</em> e <em>Calculadora de Taxa</em>.
+                </p>
+
+                <div id="listaMembrosVisual" class="max-h-[500px] overflow-y-auto space-y-4 pr-1">
+                    <div class="text-center text-amber-500 py-6">Sincronizando com a nuvem...</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BOTÕES PRINCIPAIS DE AÇÃO (DESPACHOS / TAXAS) -->
+        <div id="painelBotoesAcao" class="flex flex-wrap gap-3">
+            <button onclick="executeModuleAction()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-3 px-6 rounded-lg shadow transition uppercase tracking-wider text-sm">
+                <i class="fa-solid fa-bolt mr-1.5"></i> Gerar Decisão
+            </button>
+            <button onclick="clearAll()" class="bg-red-900/80 hover:bg-red-800 text-white border border-red-700 font-bold py-3 px-6 rounded-lg shadow transition uppercase tracking-wider text-sm">
+                <i class="fa-solid fa-eraser mr-1.5"></i> Limpar Tudo
+            </button>
+        </div>
+
+        <!-- CAIXAS DE SAÍDA -->
+        <div id="outputContainer" class="hidden bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-5">
+            <div id="wrapperTexto1" class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span id="titleTexto1" class="text-sm font-bold text-amber-500 uppercase">Texto Judicial / Decisão:</span>
+                    <button onclick="copySpecificText('outputText')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded text-white font-bold transition">
+                        <i class="fa-regular fa-copy mr-1"></i> Copiar Texto Acima
+                    </button>
+                </div>
+                <textarea id="outputText" readonly rows="10" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none"></textarea>
+            </div>
+
+            <div id="wrapperTexto2" class="hidden space-y-2 pt-3 border-t border-slate-700">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm font-bold text-amber-500 uppercase">Texto 2 - Registro de System / Logs:</span>
+                    <button onclick="copySpecificText('outputText2')" class="text-xs bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 rounded text-white font-bold transition">
+                        <i class="fa-regular fa-copy mr-1"></i> Copiar Registro de Log
+                    </button>
+                </div>
+                <textarea id="outputText2" readonly rows="7" class="w-full bg-slate-950 border border-slate-700 rounded p-3 text-slate-200 font-mono text-sm focus:outline-none"></textarea>
+            </div>
+        </div>
+
     </main>
 
-    <script>
-        // Configuração do Firebase Realtime Database
-        const firebaseConfig = {
-            databaseURL: "https://sistema-judiciario-rp-default-rtdb.firebaseio.com"
-        };
-        firebase.initializeApp(firebaseConfig);
-        const db = firebase.database();
-
-        let equipeData = {};
-
-        // Sincronização manual acionada pelo botão
-        function sincronizarBancoManual() {
-            const icon = document.getElementById('icon-sync');
-            icon.classList.add('fa-spin');
-
-            db.ref('equipe').once('value').then(snapshot => {
-                processarDadosEquipe(snapshot.val());
-                setTimeout(() => {
-                    icon.classList.remove('fa-spin');
-                    alert('Banco de dados sincronizado com sucesso!');
-                }, 400);
-            }).catch(err => {
-                icon.classList.remove('fa-spin');
-                console.error("Erro ao sincronizar:", err);
-                alert('Erro ao conectar com o banco de dados.');
-            });
-        }
-
-        // Carregamento contínuo em tempo real
-        function carregarEquipe() {
-            db.ref('equipe').on('value', snapshot => {
-                processarDadosEquipe(snapshot.val());
-            });
-        }
-
-        // Processa os dados retornados do banco e popula os campos
-        function processarDadosEquipe(dados) {
-            equipeData = dados || {};
+    <!-- Modal de Edição de Membros -->
+    <div id="modalEdicao" class="fixed inset-0 bg-black/80 hidden justify-center items-center z-50 p-4">
+        <div class="bg-slate-800 border border-amber-500/50 rounded-lg p-6 w-full max-w-md shadow-2xl space-y-4">
+            <h3 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
+                <i class="fa-solid fa-user-pen mr-1.5"></i> Editar / Mover / Alterar Status
+            </h3>
             
-            const advSelect = document.getElementById('cnpj-advogado-select');
-            const juizSelect = document.getElementById('cnpj-juiz-select');
+            <input type="hidden" id="editTipoOriginal">
+            <input type="hidden" id="editIndexOriginal">
 
-            advSelect.innerHTML = '<option value="">Selecionar Advogado...</option>';
-            juizSelect.innerHTML = '<option value="">Selecionar Juiz...</option>';
+            <div>
+                <label for="editTipo" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Cargo / Função</label>
+                <select id="editTipo" onchange="toggleEditFuncaoField()" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    <option value="Juiz">Juiz</option>
+                    <option value="Advogado">Advogado</option>
+                    <option value="Psicologo">Psicólogo</option>
+                    <option value="Tiros">Instrutor / Responsável por Tiros</option>
+                </select>
+            </div>
 
-            let totalAdv = 0;
-            let totalJuiz = 0;
+            <div>
+                <label for="editStatus" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Status na Equipe</label>
+                <select id="editStatus" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+                    <option value="ativo">✅ Ativo (Visível nos Selects)</option>
+                    <option value="inativo">⏸️ Inativo (Oculto nos Selects)</option>
+                </select>
+            </div>
 
-            // Percorre cada categoria (Advogado, Juiz, Psicologo, etc.) do banco
-            Object.keys(equipeData).forEach(categoriaKey => {
-                const categoriaVal = equipeData[categoriaKey];
-                if (!categoriaVal) return;
+            <div id="groupEditFuncao" class="hidden">
+                <label for="editFuncao" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Função Específica (Instrutores)</label>
+                <input type="text" id="editFuncao" placeholder="Ex: Delegado, Coordenador" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+            </div>
 
-                // Converte os membros da categoria em lista
-                const membros = Array.isArray(categoriaVal) ? categoriaVal : Object.values(categoriaVal);
-                const categoriaLower = categoriaKey.toLowerCase();
+            <div>
+                <label for="editNome" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Nome Completo</label>
+                <input type="text" id="editNome" oninput="this.value = this.value.toUpperCase()" class="w-full uppercase bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+            </div>
 
-                membros.forEach(membro => {
-                    if (!membro) return;
+            <div>
+                <label for="editIdInGame" class="block text-xs font-semibold uppercase text-slate-400 mb-1">Passaporte</label>
+                <input type="text" id="editIdInGame" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+            </div>
 
-                    const infoObj = JSON.stringify({
-                        nome: membro.nome || '',
-                        passaporte: membro.passaporte || '',
-                        discord: membro.discord || ''
-                    });
+            <div>
+                <label for="editIdDiscord" class="block text-xs font-semibold uppercase text-slate-400 mb-1">ID do Discord</label>
+                <input type="text" id="editIdDiscord" class="w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500">
+            </div>
 
-                    const labelTexto = `${membro.nome || 'Sem Nome'} ${membro.passaporte ? '| Passaporte: '+membro.passaporte : ''} ${membro.discord ? '('+membro.discord+')' : ''}`;
-                    const option = `<option value='${infoObj}'>${labelTexto}</option>`;
+            <div class="flex gap-3 pt-2">
+                <button onclick="salvarEdicaoMembro()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded transition">Salvar Alterações</button>
+                <button onclick="fecharModalEdicao()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded transition">Cancelar</button>
+            </div>
+        </div>
+    </div>
 
-                    if (categoriaLower.includes('adv')) {
-                        advSelect.innerHTML += option;
-                        totalAdv++;
+    <!-- Toast de Notificação -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-emerald-700 border border-amber-500 text-white px-5 py-3 rounded-lg shadow-xl font-bold text-sm hidden z-50">
+        <i class="fa-solid fa-check text-amber-400 mr-2"></i> Operação concluída!
+    </div>
+
+    <script>
+        const SENHA_GERENCIAMENTO = "1385";
+        
+        const firebaseConfig = {
+            databaseURL: "https://sistema-judiciario-rp-default-rtdb.firebaseio.com/"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let usuarioAutenticado = false;
+        let currentModule = 'despachos';
+        let dadosEquipe = { Juiz: [], Advogado: [], Psicologo: [], Tiros: [] };
+
+        function verificarAutenticacao() {
+            if (usuarioAutenticado) return true;
+            const senhaDigitada = prompt("Insira a senha de acesso do Gerenciamento:");
+            if (senhaDigitada === SENHA_GERENCIAMENTO) {
+                usuarioAutenticado = true;
+                return true;
+            } else {
+                alert("Senha Incorreta! Acesso negado.");
+                return false;
+            }
+        }
+
+        function toggleCadFuncaoField() {
+            const tipo = document.getElementById("cadTipo").value;
+            const el = document.getElementById("groupCadFuncao");
+            if (tipo === "Tiros") el.classList.remove("hidden");
+            else el.classList.add("hidden");
+        }
+
+        function toggleEditFuncaoField() {
+            const tipo = document.getElementById("editTipo").value;
+            const el = document.getElementById("groupEditFuncao");
+            if (tipo === "Tiros") el.classList.remove("hidden");
+            else el.classList.add("hidden");
+        }
+
+        // Normaliza estrutura vinda do Firebase (suporta Array ou Objeto sem perder dados)
+        function normalizarListaCategoria(rawCat) {
+            if (!rawCat) return [];
+            const arr = Array.isArray(rawCat) ? rawCat : Object.values(rawCat);
+            return arr.filter(item => item !== null && item !== undefined);
+        }
+
+        database.ref('equipe').on('value', (snapshot) => {
+            const dadosNuvemReal = snapshot.val();
+            if (dadosNuvemReal) {
+                dadosEquipe = {
+                    Juiz: normalizarListaCategoria(dadosNuvemReal.Juiz),
+                    Advogado: normalizarListaCategoria(dadosNuvemReal.Advogado),
+                    Psicologo: normalizarListaCategoria(dadosNuvemReal.Psicologo),
+                    Tiros: normalizarListaCategoria(dadosNuvemReal.Tiros)
+                };
+            } else {
+                dadosEquipe = { Juiz: [], Advogado: [], Psicologo: [], Tiros: [] };
+            }
+            atualizarSelectsEListas();
+        });
+
+        function salvarNaNuvem() {
+            return database.ref('equipe').set(dadosEquipe);
+        }
+
+        function exportarBackupManual() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dadosEquipe, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "backup_sistema_judiciario_equipe.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            mostrarToast();
+        }
+
+        function importarBackupManual(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const jsonImportado = JSON.parse(e.target.result);
+                    
+                    if (jsonImportado.Juiz || jsonImportado.Advogado || jsonImportado.Psicologo || jsonImportado.Tiros) {
+                        const forcarCaixaAlta = (lista) => normalizarListaCategoria(lista).map(item => ({
+                            ...item,
+                            nome: item.nome ? item.nome.toUpperCase() : "",
+                            inativo: Boolean(item.inativo)
+                        }));
+
+                        dadosEquipe = {
+                            Juiz: forcarCaixaAlta(jsonImportado.Juiz),
+                            Advogado: forcarCaixaAlta(jsonImportado.Advogado),
+                            Psicologo: forcarCaixaAlta(jsonImportado.Psicologo),
+                            Tiros: forcarCaixaAlta(jsonImportado.Tiros)
+                        };
+                        
+                        database.ref('equipe').set(dadosEquipe, (error) => {
+                            if (error) {
+                                alert("Erro de conexão com o Firebase: " + error.message);
+                            } else {
+                                alert("Backup sincronizado com sucesso na sua Nuvem! Todos os navegadores foram atualizados em tempo real.");
+                                mostrarToast();
+                            }
+                        });
+                    } else {
+                        alert("Formato de arquivo inválido! Verifique o arquivo selecionado.");
+                    }
+                } catch (err) {
+                    alert("Erro ao decodificar o arquivo JSON.");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = ""; 
+        }
+
+        function verificarEAdicionarAutomatico(tipo, nome, idInGame, idDiscord, funcao = "") {
+            if (!idDiscord || idDiscord.trim() === "" || !nome || nome.trim() === "") return false;
+            
+            const cleanIdD = idDiscord.trim();
+            const cleanNome = nome.trim().toUpperCase();
+            const cleanIdIG = idInGame.trim();
+
+            if (!dadosEquipe[tipo]) dadosEquipe[tipo] = [];
+            
+            const existe = dadosEquipe[tipo].some(m => m.id === cleanIdD);
+            if (!existe) {
+                dadosEquipe[tipo].push({ id: cleanIdD, nome: cleanNome, idInGame: cleanIdIG, funcao: funcao, inativo: false });
+                return true;
+            }
+            return false;
+        }
+
+        async function salvarNovoMembro() {
+            const tipo = document.getElementById("cadTipo").value;
+            const status = document.getElementById("cadStatus").value;
+            const nome = document.getElementById("cadNome").value.trim().toUpperCase();
+            const idInGame = document.getElementById("cadIdInGame").value.trim();
+            const idDiscord = document.getElementById("cadIdDiscord").value.trim();
+            const funcao = (tipo === "Tiros") ? document.getElementById("cadFuncao").value.trim() : "";
+
+            if (!nome || !idDiscord || !idInGame) {
+                alert("Por favor, preencha todos os campos obrigatórios!");
+                return;
+            }
+
+            if (tipo === "Tiros" && !funcao) {
+                alert("Por favor, preencha a função do instrutor!");
+                return;
+            }
+
+            if (!dadosEquipe[tipo]) dadosEquipe[tipo] = [];
+
+            const existe = dadosEquipe[tipo].some(m => m.id === idDiscord);
+            if (existe) {
+                alert("Este ID de Discord já está cadastrado neste cargo!");
+                return;
+            }
+
+            dadosEquipe[tipo].push({ 
+                id: idDiscord, 
+                nome: nome, 
+                idInGame: idInGame, 
+                funcao: funcao,
+                inativo: status === "inativo"
+            });
+            
+            document.getElementById("cadNome").value = "";
+            document.getElementById("cadIdInGame").value = "";
+            document.getElementById("cadIdDiscord").value = "";
+            document.getElementById("cadFuncao").value = "";
+            document.getElementById("cadStatus").value = "ativo";
+            
+            await salvarNaNuvem();
+            mostrarToast();
+        }
+
+        // Alterna entre Ativo e Inativo rapidamente
+        async function alternarStatusInativo(tipo, index) {
+            if (!verificarAutenticacao()) return;
+            const membro = dadosEquipe[tipo][index];
+            if (!membro) return;
+
+            membro.inativo = !membro.inativo;
+            await salvarNaNuvem();
+            mostrarToast();
+        }
+
+        async function removerMembro(tipo, index) {
+            if (!verificarAutenticacao()) return;
+            if (!confirm("Tem certeza que deseja excluir permanentemente este integrante? Se quiser apenas ocultá-lo das seleções, use o botão 'Inativar'.")) return;
+            dadosEquipe[tipo].splice(index, 1);
+            await salvarNaNuvem();
+            mostrarToast();
+        }
+
+        /* Funcionalidades de Editar e Mover Integrante */
+        function abrirModalEdicao(tipo, index) {
+            if (!verificarAutenticacao()) return;
+            
+            const membro = dadosEquipe[tipo][index];
+            if (!membro) return;
+
+            document.getElementById("editTipoOriginal").value = tipo;
+            document.getElementById("editIndexOriginal").value = index;
+
+            document.getElementById("editTipo").value = tipo;
+            document.getElementById("editStatus").value = membro.inativo ? "inativo" : "ativo";
+            document.getElementById("editNome").value = membro.nome ? membro.nome.toUpperCase() : "";
+            document.getElementById("editIdInGame").value = membro.idInGame || "";
+            document.getElementById("editIdDiscord").value = membro.id || "";
+            document.getElementById("editFuncao").value = membro.funcao || "";
+
+            toggleEditFuncaoField();
+            const modal = document.getElementById("modalEdicao");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function fecharModalEdicao() {
+            const modal = document.getElementById("modalEdicao");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        async function salvarEdicaoMembro() {
+            const tipoOriginal = document.getElementById("editTipoOriginal").value;
+            const indexOriginal = parseInt(document.getElementById("editIndexOriginal").value);
+
+            const novoTipo = document.getElementById("editTipo").value;
+            const novoStatus = document.getElementById("editStatus").value;
+            const novoNome = document.getElementById("editNome").value.trim().toUpperCase();
+            const novoIdInGame = document.getElementById("editIdInGame").value.trim();
+            const novoIdDiscord = document.getElementById("editIdDiscord").value.trim();
+            const novaFuncao = (novoTipo === "Tiros") ? document.getElementById("editFuncao").value.trim() : "";
+
+            if (!novoNome || !novoIdDiscord || !novoIdInGame) {
+                alert("Preencha todos os campos obrigatórios!");
+                return;
+            }
+
+            dadosEquipe[tipoOriginal].splice(indexOriginal, 1);
+
+            if (!dadosEquipe[novoTipo]) dadosEquipe[novoTipo] = [];
+
+            dadosEquipe[novoTipo].push({
+                id: novoIdDiscord,
+                nome: novoNome,
+                idInGame: novoIdInGame,
+                funcao: novaFuncao,
+                inativo: novoStatus === "inativo"
+            });
+
+            await salvarNaNuvem();
+            fecharModalEdicao();
+            mostrarToast();
+        }
+
+        function atualizarSelectsEListas() {
+            const tipos = ['Juiz', 'Advogado', 'Psicologo', 'Tiros'];
+            
+            // Preenche Selects do Módulo Despachos (APENAS ATIVOS)
+            tipos.forEach(tipo => {
+                const select = document.getElementById(`select${tipo}`);
+                if (select) {
+                    const valorAtual = select.value;
+                    select.innerHTML = '<option value="manual">Outro (Digitar Manualmente abaixo)</option>';
+                    
+                    if (dadosEquipe[tipo]) {
+                        dadosEquipe[tipo]
+                            .filter(membro => !membro.inativo)
+                            .forEach(membro => {
+                                const opt = document.createElement('option');
+                                opt.value = membro.id; 
+                                opt.setAttribute('data-nome', membro.nome ? membro.nome.toUpperCase() : "");
+                                opt.setAttribute('data-ingame', membro.idInGame || "");
+                                opt.setAttribute('data-funcao', membro.funcao || "");
+                                
+                                let labelExibicao = `${membro.nome ? membro.nome.toUpperCase() : ""} (Passaporte: ${membro.idInGame || 'N/I'})`;
+                                if (tipo === 'Tiros' && membro.funcao) {
+                                    labelExibicao = `${membro.nome ? membro.nome.toUpperCase() : ""} (${membro.funcao}) (Passaporte: ${membro.idInGame})`;
+                                }
+                                opt.innerText = labelExibicao;
+                                select.appendChild(opt);
+                            });
                     }
                     
-                    if (categoriaLower.includes('jui') || categoriaLower.includes('juí')) {
-                        juizSelect.innerHTML += option;
-                        totalJuiz++;
+                    if (valorAtual && select.querySelector(`option[value="${valorAtual}"]`)) {
+                        select.value = valorAtual;
+                    } else if (select.options.length > 1) {
+                        select.value = select.options[1].value;
+                    } else {
+                        select.value = "manual";
+                    }
+                    
+                    toggleManualInput(tipo);
+                }
+            });
+
+            // Preenche Select Juiz da Calculadora de Taxa (APENAS ATIVOS)
+            const selectReabJuiz = document.getElementById("selectReabJuiz");
+            if (selectReabJuiz) {
+                const valJuiz = selectReabJuiz.value;
+                selectReabJuiz.innerHTML = '<option value="manual">Outro (Digitar Manualmente abaixo)</option>';
+                if (dadosEquipe['Juiz']) {
+                    dadosEquipe['Juiz']
+                        .filter(membro => !membro.inativo)
+                        .forEach(membro => {
+                            const opt = document.createElement('option');
+                            opt.value = membro.id;
+                            opt.setAttribute('data-nome', membro.nome ? membro.nome.toUpperCase() : "");
+                            opt.setAttribute('data-ingame', membro.idInGame || "");
+                            opt.innerText = `${membro.nome ? membro.nome.toUpperCase() : ""} (Passaporte: ${membro.idInGame || 'N/I'})`;
+                            selectReabJuiz.appendChild(opt);
+                        });
+                }
+                
+                if (valJuiz && selectReabJuiz.querySelector(`option[value="${valJuiz}"]`)) {
+                    selectReabJuiz.value = valJuiz;
+                } else if (selectReabJuiz.options.length > 1) {
+                    selectReabJuiz.value = selectReabJuiz.options[1].value;
+                } else {
+                    selectReabJuiz.value = "manual";
+                }
+                toggleManualInput('ReabJuiz');
+            }
+
+            // Preenche Select Advogado da Calculadora de Taxa (APENAS ATIVOS)
+            const selectReabAdv = document.getElementById("selectReabAdv");
+            if (selectReabAdv) {
+                const valAdv = selectReabAdv.value;
+                selectReabAdv.innerHTML = '<option value="manual">Outro (Digitar Manualmente abaixo)</option>';
+                if (dadosEquipe['Advogado']) {
+                    dadosEquipe['Advogado']
+                        .filter(membro => !membro.inativo)
+                        .forEach(membro => {
+                            const opt = document.createElement('option');
+                            opt.value = membro.id;
+                            opt.setAttribute('data-nome', membro.nome ? membro.nome.toUpperCase() : "");
+                            opt.setAttribute('data-ingame', membro.idInGame || "");
+                            opt.innerText = `${membro.nome ? membro.nome.toUpperCase() : ""} (Passaporte: ${membro.idInGame || 'N/I'})`;
+                            selectReabAdv.appendChild(opt);
+                        });
+                }
+                
+                if (valAdv && selectReabAdv.querySelector(`option[value="${valAdv}"]`)) {
+                    selectReabAdv.value = valAdv;
+                } else if (selectReabAdv.options.length > 1) {
+                    selectReabAdv.value = selectReabAdv.options[1].value;
+                } else {
+                    selectReabAdv.value = "manual";
+                }
+                toggleManualInput('ReabAdv');
+            }
+
+            // Renderiza Lista Completa na Aba Gerenciar Equipe (Ativos + Inativos com controles)
+            const listaVisual = document.getElementById("listaMembrosVisual");
+            if (listaVisual) {
+                listaVisual.innerHTML = "";
+                let total = 0;
+                
+                const mapeamentoCategorias = {
+                    'Juiz': '⚖️ Juízes Magistrados',
+                    'Advogado': '💼 Advogados / Defensores',
+                    'Psicologo': '🧠 Psicólogos Peritos',
+                    'Tiros': '🎯 Instrutores / Responsáveis por Teste de Tiro'
+                };
+
+                tipos.forEach(tipo => {
+                    const membrosFiltrados = dadosEquipe[tipo] || [];
+                    if (membrosFiltrados.length > 0) {
+                        const ativosCount = membrosFiltrados.filter(m => !m.inativo).length;
+                        const inativosCount = membrosFiltrados.filter(m => m.inativo).length;
+
+                        const boxCategoria = document.createElement('div');
+                        boxCategoria.className = "bg-slate-900/70 border border-slate-700 rounded-lg p-3 space-y-2";
+
+                        const tituloCategoria = document.createElement('div');
+                        tituloCategoria.className = "flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-500 border-b border-slate-700 pb-2";
+                        tituloCategoria.innerHTML = `
+                            <span>${mapeamentoCategorias[tipo]}</span>
+                            <span class="text-[11px] font-normal text-slate-400">
+                                <span class="text-emerald-400 font-semibold">${ativosCount} ativo(s)</span> • 
+                                <span class="text-amber-400/80">${inativosCount} inativo(s)</span>
+                            </span>
+                        `;
+                        boxCategoria.appendChild(tituloCategoria);
+
+                        // Ordena para mostrar Ativos primeiro e Inativos logo abaixo
+                        const membrosComIndice = membrosFiltrados.map((m, idx) => ({ membro: m, index: idx }));
+                        membrosComIndice.sort((a, b) => Number(Boolean(a.membro.inativo)) - Number(Boolean(b.membro.inativo)));
+
+                        membrosComIndice.forEach(({ membro, index }) => {
+                            total++;
+                            const isInativo = Boolean(membro.inativo);
+                            const div = document.createElement('div');
+                            div.className = `flex flex-wrap items-center justify-between gap-2 p-2.5 rounded border text-xs ${
+                                isInativo 
+                                ? 'bg-slate-950/60 border-slate-800 text-slate-500' 
+                                : 'bg-slate-800/80 border-slate-700/70 text-slate-200'
+                            }`;
+
+                            let prefixoDinamico = tipo === "Tiros" && membro.funcao ? `[${membro.funcao.toUpperCase()}]` : `[${tipo.toUpperCase()}]`;
+                            const badgeStatus = isInativo
+                                ? `<span class="bg-slate-800 text-slate-400 border border-slate-600 px-2 py-0.5 rounded text-[10px] font-bold uppercase">Inativo</span>`
+                                : `<span class="bg-emerald-950/80 text-emerald-400 border border-emerald-700/50 px-2 py-0.5 rounded text-[10px] font-bold uppercase">Ativo</span>`;
+
+                            const btnToggleStatus = isInativo
+                                ? `<button onclick="alternarStatusInativo('${tipo}', ${index})" class="bg-emerald-900/60 hover:bg-emerald-800 text-emerald-300 border border-emerald-700/60 px-2.5 py-1 rounded transition font-semibold" title="Reativar nas listas"><i class="fa-solid fa-user-check mr-1"></i> Reativar</button>`
+                                : `<button onclick="alternarStatusInativo('${tipo}', ${index})" class="bg-amber-900/40 hover:bg-amber-800/60 text-amber-300 border border-amber-700/50 px-2.5 py-1 rounded transition font-semibold" title="Ocultar das listas"><i class="fa-solid fa-user-slash mr-1"></i> Inativar</button>`;
+
+                            div.innerHTML = `
+                                <div class="flex flex-wrap items-center gap-2">
+                                    ${badgeStatus}
+                                    <span class="${isInativo ? 'line-through opacity-75' : ''}">
+                                        <strong class="${isInativo ? 'text-slate-400' : 'text-amber-400'}">${prefixoDinamico}</strong> 
+                                        ${membro.nome ? membro.nome.toUpperCase() : ''} 
+                                        <span class="text-slate-400">(Passaporte: ${membro.idInGame || 'N/I'} | Discord: ${membro.id})</span>
+                                    </span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    ${btnToggleStatus}
+                                    <button onclick="abrirModalEdicao('${tipo}', ${index})" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-2.5 py-1 rounded transition font-semibold" title="Editar / Mover">
+                                        <i class="fa-solid fa-pen-to-square mr-1"></i> Editar
+                                    </button>
+                                    <button onclick="removerMembro('${tipo}', ${index})" class="bg-red-950/70 hover:bg-red-900 text-red-400 border border-red-800/50 px-2.5 py-1 rounded transition font-semibold" title="Remover">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            `;
+                            boxCategoria.appendChild(div);
+                        });
+
+                        listaVisual.appendChild(boxCategoria);
                     }
                 });
-            });
 
-            if (totalAdv === 0) advSelect.innerHTML = '<option value="">Nenhum advogado encontrado</option>';
-            if (totalJuiz === 0) juizSelect.innerHTML = '<option value="">Nenhum juiz encontrado</option>';
-        }
-
-            let totalAdv = 0;
-            let totalJuiz = 0;
-
-            Object.values(equipeData).forEach(membro => {
-                if (!membro) return;
-
-                const infoObj = JSON.stringify({
-                    nome: membro.nome || '',
-                    passaporte: membro.passaporte || '',
-                    discord: membro.discord || ''
-                });
-
-                const labelTexto = `${membro.nome || 'Sem Nome'} ${membro.passaporte ? '| Passaporte: '+membro.passaporte : ''} ${membro.discord ? '('+membro.discord+')' : ''}`;
-                const option = `<option value='${infoObj}'>${labelTexto}</option>`;
-
-                const cargoFormatado = (membro.cargo || '').toString().toLowerCase().trim();
-
-                if (cargoFormatado.includes('adv')) {
-                    advSelect.innerHTML += option;
-                    totalAdv++;
+                if (total === 0) {
+                    listaVisual.innerHTML = '<div class="text-center text-slate-400 py-6">Nenhum integrante cadastrado ainda.</div>';
                 }
-                
-                if (cargoFormatado.includes('jui') || cargoFormatado.includes('juí')) {
-                    juizSelect.innerHTML += option;
-                    totalJuiz++;
-                }
-            });
-
-            if (totalAdv === 0) advSelect.innerHTML = '<option value="">Nenhum advogado encontrado</option>';
-            if (totalJuiz === 0) juizSelect.innerHTML = '<option value="">Nenhum juiz encontrado</option>';
-        }
-
-        // Busca automática ao digitar o Passaporte no modo manual
-        function buscarCadastradoManual(tipo) {
-            const prefixoId = tipo === 'advogado' ? 'adv' : 'juiz';
-            const passVal = document.getElementById(`cnpj-${prefixoId}-passaporte`).value.trim();
-            const inputNome = document.getElementById(`cnpj-${prefixoId}-nome`);
-            const inputDiscord = document.getElementById(`cnpj-${prefixoId}-discord`);
-
-            if (!passVal) return;
-
-            const membroEncontrado = Object.values(equipeData).find(m => {
-                if (!m || !m.passaporte) return false;
-                
-                const passMatch = String(m.passaporte).trim() === passVal;
-                const cargoFormatado = (m.cargo || '').toString().toLowerCase().trim();
-                
-                if (tipo === 'advogado') {
-                    return passMatch && cargoFormatado.includes('adv');
-                } else {
-                    return passMatch && (cargoFormatado.includes('jui') || cargoFormatado.includes('juí'));
-                }
-            });
-
-            if (membroEncontrado) {
-                inputNome.value = membroEncontrado.nome || '';
-                inputDiscord.value = membroEncontrado.discord || '';
             }
         }
 
-        function toggleInputModo(tipo) {
-            const isManual = document.getElementById(`chk-manual-${tipo}`).checked;
-            const boxSelect = document.getElementById(`box-${tipo}-select`);
-            const boxManual = document.getElementById(`box-${tipo}-manual`);
+        function toggleManualInput(tipo) {
+            const select = document.getElementById(`select${tipo}`);
+            const box = document.getElementById(`manual${tipo}Box`);
+            if (!select || !box) return;
 
-            if (isManual) {
-                boxSelect.classList.add('hidden');
-                boxManual.classList.remove('hidden');
+            if (select.value === "manual") {
+                box.classList.remove("hidden");
             } else {
-                boxManual.classList.add('hidden');
-                boxSelect.classList.remove('hidden');
+                box.classList.add("hidden");
             }
         }
 
-        function obterTextoResponsavel(tipo) {
-            const isManual = document.getElementById(`chk-manual-${tipo}`).checked;
+        function formatMention(id) {
+            if (!id || id.trim() === "") return "(Não informado)";
+            let cleanId = id.trim();
+            if (cleanId.startsWith("<@") && cleanId.endsWith(">")) return cleanId;
+            return `<@${cleanId}>`;
+        }
 
-            if (isManual) {
-                const prefixoId = tipo === 'advogado' ? 'adv' : 'juiz';
-                const nome = document.getElementById(`cnpj-${prefixoId}-nome`).value.trim();
-                const passaporte = document.getElementById(`cnpj-${prefixoId}-passaporte`).value.trim();
-                const discord = document.getElementById(`cnpj-${prefixoId}-discord`).value.trim();
-
-                if (!nome && !passaporte && !discord) return 'N/A';
-
-                let txt = nome || 'N/A';
-                if (passaporte) txt += ` | Passaporte: ${passaporte}`;
-                if (discord) txt += ` (${discord})`;
-                return txt;
-            } else {
-                const valSelect = document.getElementById(`cnpj-${tipo}-select`).value;
-                if (!valSelect) return 'N/A';
-
-                try {
-                    const data = JSON.parse(valSelect);
-                    let txt = data.nome || 'N/A';
-                    if (data.passaporte) txt += ` | Passaporte: ${data.passaporte}`;
-                    if (data.discord) txt += ` (${data.discord})`;
-                    return txt;
-                } catch(e) {
-                    return valSelect || 'N/A';
-                }
+        function switchModule(moduleName, element) {
+            if (moduleName === 'gerenciamento') {
+                if (!verificarAutenticacao()) return;
             }
-        }
 
-        function gerarAberturaProcesso() {
-            const hoje = new Date();
-            const dia = String(hoje.getDate()).padStart(2, '0');
-            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-            const ano = hoje.getFullYear();
+            currentModule = moduleName;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-bold');
+                btn.classList.add('bg-slate-700', 'text-slate-200', 'font-semibold');
+            });
+            element.classList.remove('bg-slate-700', 'text-slate-200', 'font-semibold');
+            element.classList.add('bg-amber-500', 'text-slate-950', 'font-bold');
 
-            const digitoAleatorio = Math.floor(Math.random() * 9) + 1;
-            const numProcesso = `PROCESSO Nº ${digitoAleatorio}${dia}/${mes}/${ano}`;
-
-            const solicitante = document.getElementById('cnpj-solicitante').value || 'N/A';
-            const passaporte = document.getElementById('cnpj-passaporte').value || 'N/A';
-            const advogado = obterTextoResponsavel('advogado');
-            const juiz = obterTextoResponsavel('juiz');
-            const linkDespacho = document.getElementById('cnpj-link-despacho').value || 'N/A';
-
-            document.getElementById('out-num-processo').value = numProcesso;
-
-            const textoProcesso = `${numProcesso}
-Nome do Solicitante: ${solicitante}
-Passaporte: ${passaporte}
-Motivo: SOLICITAÇÃO DE ABERTURA DE CNPJ E - MEI
-Advogado: ${advogado}
-Juiz: ${juiz}
-Despacho original: ${linkDespacho}`;
-
-            document.getElementById('out-texto-processo').value = textoProcesso;
-        }
-
-        function gerarDespachoInicial() {
-            const juiz = obterTextoResponsavel('juiz');
-
-            const textoDespachoInicial = `⚖️ DESPACHO INICIAL - ADMISSIBILIDADE E ENCAMINHAMENTO
-
-**Vistos, etc.**
-Trata-se de pedido de abertura de CNPJ - MEI, nos termos estabelecidos na Lei de empresas.
-
-1. DECISÃO:
-
-Diante do cumprimento dos requisitos objetivos, DEFIRO o processamento do feito.
-
-2. DETERMINAÇÕES:
-
-A) AO REQUERENTE: Deverá apresentar no prazo de no máximo 72 horas, uma apresentação da proposta da empresa contendo:
-
-- Razão social (NOME EMPRESARIAL);
-- Nome Fantasia 
-- Logomarca;
-- Área de atuação;
-- Responsáveis Legais;
-- Sede ou local de atuação;
-- Veículos utilizados; (se houver)
-- Fardamento dos Funcionários. (se houver)
-
-B) À PREFEITURA: Deverá analisar a proposta publicada em prazo de 48h após a notificação da publicação da proposta.
-
-Publique-se.
-
-**Juiz:** ${juiz}`;
-
-            document.getElementById('out-texto-despacho-inicial').value = textoDespachoInicial;
-        }
-
-        function gerarFichaCNPJ() {
-            const numAleatorio = Math.floor(10000 + Math.random() * 90000);
-            const cnpjNum = `${numAleatorio.toString().slice(0, 2)}.${numAleatorio.toString().slice(2)}/0001-01`;
-
-            const hoje = new Date();
-            const dataAbertura = `${String(hoje.getDate()).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
-
-            const passaporte = document.getElementById('reg-passaporte').value || 'N/A';
-            const empresario = document.getElementById('reg-empresario').value || 'N/A';
-            const razao = document.getElementById('reg-razao').value || 'N/A';
-            const fantasia = document.getElementById('reg-fantasia').value || 'N/A';
-            const atividade = document.getElementById('reg-atividade').value || 'N/A';
-            const sede = document.getElementById('reg-sede').value || 'N/A';
-            const situacao = document.getElementById('reg-situacao').value;
-
-            const ficha = `=========================================
-      REGISTRO NACIONAL DE CNPJ
-=========================================
-NÚMERO ÚNICO: ${cnpjNum}
-SITUAÇÃO: ${situacao}
-
-PASSAPORTE DO EMPRESÁRIO: ${passaporte}
-NOME DO EMPRESÁRIO: ${empresario}
-NOME EMPRESARIAL: ${razao}
-NOME FANTASIA: ${fantasia}
-
-ATIVIDADE ECONÔMICA: ${atividade}
-
-SEDE (ENDEREÇO): ${sede}
-
-DATA DE ABERTURA: ${dataAbertura}
-=========================================`;
-
-            document.getElementById('out-ficha-cnpj').value = ficha;
-        }
-
-        function gerarDespachoFinalCNPJ() {
-            const juiz = obterTextoResponsavel('juiz');
+            document.querySelectorAll('.module-section').forEach(sec => sec.classList.add('hidden'));
             
-            const textoFinal = `⚖️ DESPACHO FINAL - HOMOLOGAÇÃO E ENCERRAMENTO
+            const title = document.getElementById('mainTitle');
+            const subtitle = document.getElementById('mainSubtitle');
+            const icon = document.getElementById('mainIcon');
+            const painelBotoes = document.getElementById('painelBotoesAcao');
 
-**Vistos, etc.**
-Analisados os autos, constata-se a integral aprovação das etapas regulamentares pela PREFEITURA e pelos órgãos competentes, bem como a prévia expedição da respectiva Ficha de REGISTRO NACIONAL DE CNPJ.
+            painelBotoes.classList.remove("hidden");
 
-1. DECISÃO:
-HOMOLOGO a concessão e dou por formalmente CONCLUÍDO o processo de abertura de CNPJ / MEI.
-
-2. DETERMINAÇÕES:
-- Certifique-se o registro emitido nos autos.
-- Proceda-se ao imediato ENCERRAMENTO E ARQUIVAMENTO definitivo dos presentes autos.
-
-Publique-se, Cumpra-se e Arquive-se.
-
-**Juiz:** ${juiz}`;
-
-            document.getElementById('out-despacho-final').value = textoFinal;
+            if (moduleName === 'despachos') {
+                document.getElementById('moduleDespachos').classList.remove('hidden');
+                title.innerText = "SISTEMA JUDICIÁRIO RP";
+                subtitle.innerText = "Módulo de Despachos e Portes";
+                icon.className = "fa-solid fa-scale-balanced text-amber-500 text-2xl";
+            } else if (moduleName === 'taxas') {
+                document.getElementById('moduleTaxas').classList.remove('hidden');
+                title.innerText = "CALCULADORA DE TAXA DE REABILITAÇÃO";
+                subtitle.innerText = "Cálculo de Penas e Taxas de Limpeza";
+                icon.className = "fa-solid fa-calculator text-amber-500 text-2xl";
+                liveCalculateReab();
+            } else {
+                document.getElementById('moduleGerenciamento').classList.remove('hidden');
+                title.innerText = "GERENCIAMENTO DA EQUIPE";
+                subtitle.innerText = "Cadastre, inative, edite ou remova integrantes";
+                icon.className = "fa-solid fa-users-gear text-amber-500 text-2xl";
+                painelBotoes.classList.add("hidden");
+                toggleCadFuncaoField();
+            }
+            
+            document.getElementById("outputContainer").classList.add("hidden");
+            atualizarSelectsEListas();
         }
 
-        function copiarTexto(elementId) {
-            const input = document.getElementById(elementId);
-            input.select();
-            document.execCommand('copy');
-            alert('Copiado para a área de transferência!');
+        function toggleFields() {
+            const status = document.getElementById("statusSelect").value;
+            const elPsi = document.getElementById("fieldPsicologoCompleto");
+            const elTir = document.getElementById("fieldTirosCompleto");
+            const elArm = document.getElementById("fieldArmamento");
+
+            if (status === "2" || status === "3") elPsi.classList.remove("hidden");
+            else elPsi.classList.add("hidden");
+
+            if (status === "3") elTir.classList.remove("hidden");
+            else elTir.classList.add("hidden");
+
+            if (status === "4" || status === "5") elArm.classList.remove("hidden");
+            else elArm.classList.add("hidden");
+        }
+
+        function addPrisaoRow() {
+            const container = document.getElementById("prisaoContainer");
+            const newRow = document.createElement("div");
+            newRow.className = "prisaon-row flex flex-wrap items-end gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-700";
+            newRow.innerHTML = `
+                <div class="flex-1 min-w-[120px]">
+                    <label class="block text-xs text-slate-400 mb-1">Horas</label>
+                    <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                </div>
+                <div class="flex-1 min-w-[120px]">
+                    <label class="block text-xs text-slate-400 mb-1">Minutos</label>
+                    <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                </div>
+                <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
+                    Excluir
+                </button>
+            `;
+            container.appendChild(newRow);
+            liveCalculateReab();
+        }
+
+        function removePrisaoRow(button) {
+            button.parentElement.remove();
+            liveCalculateReab();
+        }
+
+        function liveCalculateReab() {
+            let totalMinutos = 0;
+            document.querySelectorAll(".prisaon-row").forEach(row => {
+                const horas = parseInt(row.querySelector(".input-horas").value) || 0;
+                const minutes = parseInt(row.querySelector(".input-minutos").value) || 0;
+                totalMinutos += (horas * 60) + minutes;
+            });
+            const meses = totalMinutos;
+            const taxaTotal = meses * 28000;
+            document.getElementById("lblMeses").innerText = meses;
+            document.getElementById("lblTaxa").innerText = "R$ " + taxaTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return { meses, taxaTotal };
+        }
+
+        async function executeModuleAction() {
+            let houveMudancaNuvem = false;
+
+            if (currentModule === 'despachos') {
+                if (document.getElementById("selectJuiz").value === "manual") {
+                    const nomeJ = document.getElementById("nomeJuizManual").value.toUpperCase();
+                    const idInGameJ = document.getElementById("idInGameJuizManual").value;
+                    const idJ = document.getElementById("idJuizManual").value;
+                    if (verificarEAdicionarAutomatico("Juiz", nomeJ || ("JUIZ " + idInGameJ), idInGameJ, idJ)) houveMudancaNuvem = true;
+                }
+                if (document.getElementById("selectAdvogado").value === "manual") {
+                    const nomeA = document.getElementById("nomeAdvogadoManual").value.toUpperCase();
+                    const idInGameA = document.getElementById("idInGameAdvogadoManual").value;
+                    const idA = document.getElementById("idAdvogadoManual").value;
+                    if (verificarEAdicionarAutomatico("Advogado", nomeA, idInGameA, idA)) houveMudancaNuvem = true;
+                }
+                
+                const status = document.getElementById("statusSelect").value;
+                if ((status === "2" || status === "3") && document.getElementById("selectPsicologo").value === "manual") {
+                    const nomeP = document.getElementById("nomePsicologoManual").value.toUpperCase();
+                    const idInGameP = document.getElementById("idInGamePsicologoManual").value;
+                    const idP = document.getElementById("idPsicologoManual").value;
+                    if (verificarEAdicionarAutomatico("Psicologo", nomeP, idInGameP, idP)) houveMudancaNuvem = true;
+                }
+                if (status === "3" && document.getElementById("selectTiros").value === "manual") {
+                    const nomeT = document.getElementById("nomeTirosManual").value.toUpperCase();
+                    const funcaoT = document.getElementById("funcaoTirosManual").value || "Instrutor";
+                    const idInGameT = document.getElementById("idInGameTirosManual").value;
+                    const idT = document.getElementById("idTirosManual").value;
+                    if (verificarEAdicionarAutomatico("Tiros", nomeT || ("INSTRUTOR " + idInGameT), idInGameT, idT, funcaoT)) houveMudancaNuvem = true;
+                }
+
+                generateDespacho();
+
+            } else if (currentModule === 'taxas') {
+                if (document.getElementById("selectReabJuiz").value === "manual") {
+                    const nomeRJ = document.getElementById("reabJuizNomeManual").value.toUpperCase();
+                    const idInGameRJ = document.getElementById("reabJuizIdInGameManual").value;
+                    const idRJ = document.getElementById("reabJuizIdManual").value;
+                    if (verificarEAdicionarAutomatico("Juiz", nomeRJ || ("JUIZ " + idInGameRJ), idInGameRJ, idRJ)) houveMudancaNuvem = true;
+                }
+                if (document.getElementById("selectReabAdv").value === "manual") {
+                    const nomeRA = document.getElementById("reabAdvNomeManual").value.toUpperCase();
+                    const idInGameRA = document.getElementById("reabAdvIdInGameManual").value;
+                    const idRA = document.getElementById("reabAdvIdManual").value;
+                    if (verificarEAdicionarAutomatico("Advogado", nomeRA, idInGameRA, idRA)) houveMudancaNuvem = true;
+                }
+
+                generateReabDecision();
+            }
+
+            if (houveMudancaNuvem) {
+                await salvarNaNuvem();
+            }
+        }
+
+        function getMembroDataEx(tipo, prefixoElemento) {
+            const select = document.getElementById(`select${prefixoElemento}`);
+            if (!select || select.value === "manual") {
+                let nomeId = tipo === "Juiz" ? "nomeJuizManual" : "nomeAdvogadoManual";
+                let passaporteId = tipo === "Juiz" ? "idInGameJuizManual" : "idInGameAdvogadoManual";
+                let discordId = tipo === "Juiz" ? "idJuizManual" : "idAdvogadoManual";
+
+                if (prefixoElemento === "ReabJuiz") {
+                    nomeId = "reabJuizNomeManual"; passaporteId = "reabJuizIdInGameManual"; discordId = "reabJuizIdManual";
+                } else if (prefixoElemento === "ReabAdv") {
+                    nomeId = "reabAdvNomeManual"; passaporteId = "reabAdvIdInGameManual"; discordId = "reabAdvIdManual";
+                } else if (tipo === "Psicologo") {
+                    nomeId = "nomePsicologoManual"; passaporteId = "idInGamePsicologoManual"; discordId = "idPsicologoManual";
+                } else if (tipo === "Tiros") {
+                    nomeId = "nomeTirosManual"; passaporteId = "idInGameTirosManual"; discordId = "idTirosManual";
+                }
+
+                return {
+                    id: document.getElementById(discordId).value,
+                    idInGame: document.getElementById(passaporteId).value || "N/I",
+                    nome: document.getElementById(nomeId).value.toUpperCase() || `**${tipo.toUpperCase()}**`,
+                    funcao: tipo === "Tiros" ? (document.getElementById("funcaoTirosManual").value || "Instrutor de Tiros") : ""
+                };
+            } else {
+                const selectedOption = select.options[select.selectedIndex];
+                return {
+                    id: select.value,
+                    idInGame: selectedOption.getAttribute("data-ingame") || "N/I",
+                    nome: (selectedOption.getAttribute("data-nome") || selectedOption.text).toUpperCase(),
+                    funcao: selectedOption.getAttribute("data-funcao") || ""
+                };
+            }
+        }
+
+        function generateDespacho() {
+            const status = document.getElementById("statusSelect").value;
+            const nomeAutor = document.getElementById("nomeAutor").value.toUpperCase() || "**NOME DO REQUERENTE**";
+            const passaporte = document.getElementById("passaporteAutor").value || "000000";
+            const armamento = document.getElementById("txtArmamento").value || "PX4 com 80 munições";
+            const idAutor = formatMention(document.getElementById("idAutor").value);
+
+            const dadosJuiz = getMembroDataEx("Juiz", "Juiz");
+            const dadosAdvogado = getMembroDataEx("Advogado", "Advogado");
+            const dadosPsicologo = getMembroDataEx("Psicologo", "Psicologo");
+            const dadosTiros = getMembroDataEx("Tiros", "Tiros");
+
+            const idJuiz = formatMention(dadosJuiz.id);
+            const idAdvogado = formatMention(dadosAdvogado.id);
+            const idPsicologo = formatMention(dadosPsicologo.id);
+            const idTiros = formatMention(dadosTiros.id);
+
+            let finalText = "";
+            document.getElementById("wrapperTexto2").classList.add("hidden");
+            document.getElementById("titleTexto1").innerText = "Texto Judicial / Decisão:";
+
+            if (status === "1") {
+                finalText = `**DESPACHO - ANÁLISE PRELIMINAR**\n\nVistos, etc.\n\nTrata-se de pedido de Emissão de Porte de Arma solicitado por **${nomeAutor}** (Passaporte: ${passaporte}), representado por seu advogado.\n\nVerifico que o requerente atende aos requisitos preliminares para prosseguimento do feito.\n\nPortanto, **DECIDO: DEFIRO** o prosseguimento do pedido e determino o encaminhamento para Avaliação Psicológica.\n\n🧠 **STATUS: AGUARDANDO LAUDO PSICOLÓGICO**\n\n---\n\n**Juiz:** ${idJuiz}\n**Advogado:** ${idAdvogado}\n**Autor/Requerente:** ${nomeAutor} | ${idAutor}\n\nNada mais.`;
+            } else if (status === "2") {
+                finalText = `**DESPACHO - ANÁLISE DE LAUDO**\n\nVistos, etc.\n\nTrata-se de pedido de Emissão de Porte de Arma solicitado por **${nomeAutor}** (Passaporte: ${passaporte}).\n\nConsta nos autos laudo psicológico favorável, considerando o requerente **APTO** para prosseguimento do processo.\n\nDiante do exposto, determino o encaminhamento para realização do Teste Prático de Manuseio e Disparo de Arma de Fogo.\n\n🎯 **STATUS: AGUARDANDO TESTE DE TIROS**\n\n---\n\n**Juiz:** ${idJuiz}\n**Advogado:** ${idAdvogado}\n**Psicólogo Responsável:** ${idPsicologo}\n**Autor/Requerente:** ${nomeAutor} | ${idAutor}\n\nNada mais.`;
+            } else if (status === "3") {
+                finalText = `**DESPACHO - ANÁLISE FINAL**\n\nVistos, etc.\n\nTrata-se de pedido de Emissão de Porte de Arma solicitado por **${nomeAutor}** (Passaporte: ${passaporte}).\n\nVerifico que o requerente foi considerado **APTO** na Avaliação Psicológica e **APROVADO** no Teste Prático de Manuseio e Disparo de Arma de Fogo, cumprindo integralmente todas as exigências previstas.\n\nDiante da inexistência de pendências, determino a emissão e posterior entrega do Porte de Arma ao requerente.\n\n📄 **STATUS: AGUARDANDO EMISSÃO E ENTREGA DO PORTE DE ARMA**\n\n---\n\n**Juiz:** ${idJuiz}\n**Advogado:** ${idAdvogado}\n**Psicólogo Responsável:** ${idPsicologo}\n**Responsável Teste de Tiros:** ${idTiros}\n**Autor/Requerente:** ${nomeAutor} | ${idAutor}\n\nNada mais.`;
+            } else if (status === "4") {
+                finalText = `**⚖️ SENTENÇA FINAL - DEFERIMENTO**\n\n` +
+                            `**Vistos, etc.** Constato cumpridos os requisitos fundamentais e **HOMOLOGO** formalmente a emissão de porte de arma ao solicitante.\n\n` +
+                            `**DETERMINAÇÕES FINAIS:**\n` +
+                            `1. **DETERMINO** a imediata liberação da eficácia do porte de arma.\n` +
+                            `2. Convoco o requerente para comparecer às repartições competentes da cidade para entrega física do documento.\n\n` +
+                            `Dou o processo por **CONCLUÍDO**. Arquive-se. ✅\n\n` +
+                            `**STATUS: PORTE EMITIDO**\n\n` +
+                            `---\n` +
+                            `**Juiz:** ${idJuiz}\n` +
+                            `**Advogado:** ${idAdvogado}\n` +
+                            `**Cliente/Portador:** ${nomeAutor} (Passaporte: ${passaporte}) | ${idAutor}`;
+
+                const hoje = new Date();
+                const dataFormatada = hoje.toLocaleDateString('pt-BR');
+                
+                let textLog = `NOME: ${nomeAutor} - ${idAutor}\n` +
+                             `PASSAPORTE: ${passaporte}\n` +
+                             `ARMAMENTO: ${armamento}\n` +
+                             `AUTORIZADO POR : ${dadosJuiz.nome} (Passaporte: ${dadosJuiz.idInGame})\n` +
+                             `FINALIZADO: ${dataFormatada}\n\n` +
+                             `VALIDO EM TODO TERRITÓRIO NACIONAL\n` +
+                             `OBS: A autorização perderá eficácia caso detido/embriagado/drogado.`;
+
+                document.getElementById("outputText2").value = textLog;
+                document.getElementById("wrapperTexto2").classList.remove("hidden");
+                document.getElementById("titleTexto1").innerText = "Texto 1 - Sentença Final:";
+            } else if (status === "5") {
+                finalText = `**⚖️ SENTENÇA DE DEFERIMENTO - PORTE DE ARMA (PRERROGATIVA DE FUNÇÃO / CORPORATIVO)**\n\n` +
+                            `**Vistos, etc.**\n\n` +
+                            `Trata-se de procedimento legal voltado à validação e homologação de Porte de Arma de Fogo de uso pessoal a membro ativo das Forças de Segurança Pública (Polícia Civil, Militar, Federal, entre outras).\n\n` +
+                            `Considerando o cargo exercido pelo requerente **${nomeAutor}** (Passaporte/RE: ${passaporte}), bem como o ordenamento jurídico vigente que reconhece a aptidão técnica, tática e psicológica intrínseca à sua atividade policial/corporativa, declaro sua **ISENÇÃO INTEGRAL** da realização de exames complementares externos de tiro ou laudos periciais civis adicionais.\n\n` +
+                            `Diante do exposto, por prerrogativa de função, **DEFIRO** o pedido formulado e confirmo a regularidade do Porte de Arma Definitivo.\n\n` +
+                            `👮 **STATUS: PORTE EMITIDO (ISENTO DE TESTES POR FUNÇÃO)**\n\n` +
+                            `---\n` +
+                            `**Juiz:** ${idJuiz}\n` +
+                            `**Advogado/Defensor:** ${idAdvogado}\n` +
+                            `**Agente de Segurança:** ${nomeAutor} (Passaporte: ${passaporte}) | ${idAutor}`;
+
+                const hoje = new Date();
+                const dataFormatada = hoje.toLocaleDateString('pt-BR');
+                
+                let textLog = `NOME: ${nomeAutor} - ${idAutor}\n` +
+                             `PASSAPORTE/RE: ${passaporte}\n` +
+                             `ARMAMENTO: ${armamento}\n` +
+                             `HOMOLOGADO POR: ${dadosJuiz.nome} (Passaporte: ${dadosJuiz.idInGame})\n` +
+                             `FINALIZADO: ${dataFormatada}\n\n` +
+                             `VALIDO EM TODO TERRITÓRIO NACIONAL\n` +
+                             `OBS: Isento de testes práticos/psicológicos civis por prerrogativa de função policial/civil/militar/agente público.`;
+
+                document.getElementById("outputText2").value = textLog;
+                document.getElementById("wrapperTexto2").classList.remove("hidden");
+                document.getElementById("titleTexto1").innerText = "Texto 1 - Sentença de Isenção Corporal:";
+            }
+
+            document.getElementById("outputText").value = finalText;
+            document.getElementById("outputContainer").classList.remove("hidden");
+        }
+
+        function generateReabDecision() {
+            const dataData = liveCalculateReab();
+            
+            const dadosJuiz = getMembroDataEx("Juiz", "ReabJuiz");
+            const dadosAdvogado = getMembroDataEx("Advogado", "ReabAdv");
+
+            const juizM = formatMention(dadosJuiz.id);
+            const advM = formatMention(dadosAdvogado.id);
+            const clienteM = formatMention(document.getElementById("reabClienteId").value);
+            const clienteNome = document.getElementById("reabClienteNome").value.toUpperCase() || "NOME DO CLIENTE";
+            const clienteRP = document.getElementById("reabClienteRP").value || "0000";
+
+            const valorFormatado = "R$ " + dataData.taxaTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById("wrapperTexto2").classList.add("hidden");
+            document.getElementById("titleTexto1").innerText = "Texto Judicial / Decisão:";
+
+            let output = `**⚖️ DECISÃO INTERLOCUTÓRIA - CÁLCULO DE TAXA**\n\n` +
+                         `Constato a Aptidão do requerente no Laudo anexado aos autos.\n\n` +
+                         `Meses Válidos para Limpeza de Ficha: ${dataData.meses} meses.\n\n` +
+                         `**VALOR DA TAXA DE REABILITAÇÃO: ${valorFormatado}**\n\n` +
+                         `DETERMINO o prazo improrrogável de até 3 dias para que o pagamento integral seja efetivado diretamente ao Juiz ${juizM} ${dadosJuiz.nome} | ${dadosJuiz.idInGame}\n\n` +
+                         `---\n\n` +
+                         `**Juiz:** ${juizM}\n` +
+                         `**Advogado:** ${advM}\n` +
+                         `**Requerente/Cliente:** ${clienteNome} (Passaporte: ${clienteRP}) | ${clienteM}`;
+
+            document.getElementById("outputText").value = output;
+            document.getElementById("outputContainer").classList.remove("hidden");
+        }
+
+        function copySpecificText(elementId) {
+            const textarea = document.getElementById(elementId);
+            if (!textarea.value) return;
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(textarea.value);
+            mostrarToast();
+        }
+
+        function mostrarToast() {
+            const toast = document.getElementById("toast");
+            toast.classList.remove("hidden");
+            setTimeout(() => { toast.classList.add("hidden"); }, 3000);
+        }
+
+        function clearAll() {
+            document.getElementById("nomeAutor").value = "";
+            document.getElementById("passaporteAutor").value = "";
+            document.getElementById("idAutor").value = "";
+            
+            document.getElementById("selectAdvogado").value = "manual";
+            document.getElementById("nomeAdvogadoManual").value = "";
+            document.getElementById("idInGameAdvogadoManual").value = "";
+            document.getElementById("idAdvogadoManual").value = "";
+            
+            document.getElementById("selectJuiz").value = "manual";
+            document.getElementById("nomeJuizManual").value = "";
+            document.getElementById("idInGameJuizManual").value = "";
+            document.getElementById("idJuizManual").value = "";
+            
+            document.getElementById("selectPsicologo").value = "manual";
+            document.getElementById("nomePsicologoManual").value = "";
+            document.getElementById("idInGamePsicologoManual").value = "";
+            document.getElementById("idPsicologoManual").value = "";
+            
+            document.getElementById("selectTiros").value = "manual";
+            document.getElementById("nomeTirosManual").value = "";
+            document.getElementById("funcaoTirosManual").value = "";
+            document.getElementById("idInGameTirosManual").value = "";
+            document.getElementById("idTirosManual").value = "";
+            
+            atualizarSelectsEListas();
+
+            document.getElementById("txtArmamento").value = "PX4 com 80 munições";
+            
+            document.getElementById("selectReabJuiz").value = "manual";
+            document.getElementById("reabJuizNomeManual").value = "";
+            document.getElementById("reabJuizIdInGameManual").value = "";
+            document.getElementById("reabJuizIdManual").value = "";
+            document.getElementById("selectReabAdv").value = "manual";
+            document.getElementById("reabAdvNomeManual").value = "";
+            document.getElementById("reabAdvIdInGameManual").value = "";
+            document.getElementById("reabAdvIdManual").value = "";
+            
+            document.getElementById("reabClienteNome").value = "";
+            document.getElementById("reabClienteId").value = "";
+            document.getElementById("reabClienteRP").value = "";
+
+            document.getElementById("prisaoContainer").innerHTML = `
+                <div class="prisaon-row flex flex-wrap items-end gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-700">
+                    <div class="flex-1 min-w-[120px]">
+                        <label class="block text-xs text-slate-400 mb-1">Horas</label>
+                        <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                    </div>
+                    <div class="flex-1 min-w-[120px]">
+                        <label class="block text-xs text-slate-400 mb-1">Minutos</label>
+                        <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                    </div>
+                    <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
+                        Excluir
+                    </button>
+                </div>
+            `;
+
+            liveCalculateReab();
+            document.getElementById("outputContainer").classList.add("hidden");
         }
 
         window.onload = function() {
-            carregarEquipe();
+            toggleFields();
         };
     </script>
 </body>
