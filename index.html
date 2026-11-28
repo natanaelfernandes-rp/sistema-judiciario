@@ -15,7 +15,7 @@
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans flex flex-col">
 
     <!-- Header Navigation -->
-    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
+    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-40">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-wrap items-center justify-between min-h-16 py-2 gap-3">
                 <div class="flex items-center space-x-3">
@@ -48,9 +48,14 @@
         <!-- ================= MÓDULO 1: DESPACHOS ================= -->
         <section id="moduleDespachos" class="module-section space-y-6">
             <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-5">
-                <h2 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
-                    <i class="fa-solid fa-gavel mr-2"></i> Emissão de Despachos e Porte de Arma
-                </h2>
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <h2 class="text-lg font-bold text-amber-500">
+                        <i class="fa-solid fa-gavel mr-2"></i> Emissão de Despachos e Porte de Arma
+                    </h2>
+                    <button onclick="resetarAbaDespachos()" title="Limpar campos desta aba para novo despacho" class="bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> Limpar Campos
+                    </button>
+                </div>
 
                 <div>
                     <label for="statusSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Selecione o Status do Processo</label>
@@ -189,19 +194,27 @@
         <!-- ================= MÓDULO 2: CALCULADORA DE REABILITAÇÃO ================= -->
         <section id="moduleTaxas" class="module-section hidden space-y-6">
             <div class="bg-slate-800 p-6 rounded-lg border border-slate-700 shadow-lg space-y-5">
-                <h2 class="text-lg font-bold text-amber-500 border-b border-slate-700 pb-2">
-                    <i class="fa-solid fa-calculator mr-2"></i> Calculadora de Taxa de Reabilitação
-                </h2>
+                <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+                    <h2 class="text-lg font-bold text-amber-500">
+                        <i class="fa-solid fa-calculator mr-2"></i> Calculadora de Taxa de Reabilitação
+                    </h2>
+                    <button onclick="resetarAbaCalculadora()" title="Limpar campos desta calculadora" class="bg-slate-700 hover:bg-slate-600 text-amber-400 border border-amber-500/30 px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-rotate-right"></i> Limpar Campos
+                    </button>
+                </div>
 
                 <div id="prisaoContainer" class="space-y-3">
                     <div class="prisaon-row flex flex-wrap items-end gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-700">
                         <div class="flex-1 min-w-[120px]">
                             <label class="block text-xs text-slate-400 mb-1">Horas</label>
-                            <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                            <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
                         </div>
                         <div class="flex-1 min-w-[120px]">
                             <label class="block text-xs text-slate-400 mb-1">Minutos</label>
-                            <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                            <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
+                        </div>
+                        <div class="pb-2 text-xs font-mono text-amber-400/90 min-w-[95px] text-right">
+                            <span class="lbl-meses-unitario">0 meses</span>
                         </div>
                         <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
                             Excluir
@@ -256,12 +269,21 @@
                     </div>
                 </div>
 
-                <div class="bg-slate-950 border border-slate-700 p-4 rounded-lg flex flex-wrap items-center justify-between gap-4">
-                    <div class="text-sm text-slate-400">
-                        Meses Totais: <span id="lblMeses" class="text-xl font-bold text-amber-500 ml-1">0</span>
+                <!-- Painel de Resumo: Meses Unitários, Total de Meses e Taxa -->
+                <div class="bg-slate-950 border border-slate-700 p-4 rounded-lg space-y-3">
+                    <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400 border-b border-slate-800 pb-2.5">
+                        <span class="font-semibold uppercase text-slate-300"><i class="fa-solid fa-list-ol text-amber-500 mr-1"></i> Meses Unitários:</span>
+                        <div id="lblMesesUnitariosLista" class="flex flex-wrap gap-1.5">
+                            <span class="bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-slate-300">Prisão 1: 0 meses</span>
+                        </div>
                     </div>
-                    <div class="text-sm text-slate-400">
-                        Valor da Taxa: <span id="lblTaxa" class="text-xl font-bold text-emerald-400 ml-1">R$ 0,00</span>
+                    <div class="flex flex-wrap items-center justify-between gap-4">
+                        <div class="text-sm text-slate-400">
+                            Total de Meses: <span id="lblMeses" class="text-xl font-bold text-amber-500 ml-1">0</span>
+                        </div>
+                        <div class="text-sm text-slate-400">
+                            Valor da Taxa: <span id="lblTaxa" class="text-xl font-bold text-emerald-400 ml-1">R$ 0,00</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -382,6 +404,32 @@
 
     </main>
 
+    <!-- Modal de Senha (Oculta em * / bolinhas) -->
+    <div id="modalSenha" class="fixed inset-0 bg-black/80 hidden justify-center items-center z-50 p-4">
+        <div class="bg-slate-800 border border-amber-500/50 rounded-lg p-6 w-full max-w-sm shadow-2xl space-y-4">
+            <h3 class="text-base font-bold text-amber-500 border-b border-slate-700 pb-2 flex items-center gap-2">
+                <i class="fa-solid fa-lock"></i> Acesso Restrito - Equipe
+            </h3>
+            <p class="text-xs text-slate-400">Insira a senha de administrador para gerenciar integrantes:</p>
+            <div>
+                <input type="password" id="inputSenhaAdmin" placeholder="••••••••" autocomplete="off"
+                    onkeydown="if(event.key === 'Enter') confirmarSenhaAdmin()"
+                    class="w-full bg-slate-900 border border-slate-700 rounded p-2.5 text-white text-center tracking-widest text-lg focus:outline-none focus:border-amber-500">
+                <p id="erroSenhaAdmin" class="hidden text-xs text-red-400 mt-1.5 font-semibold">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Senha incorreta! Acesso negado.
+                </p>
+            </div>
+            <div class="flex gap-2 pt-1">
+                <button onclick="confirmarSenhaAdmin()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold py-2 rounded text-sm transition">
+                    Entrar
+                </button>
+                <button onclick="fecharModalSenha()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold py-2 rounded text-sm transition">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal de Edição de Membros -->
     <div id="modalEdicao" class="fixed inset-0 bg-black/80 hidden justify-center items-center z-50 p-4">
         <div class="bg-slate-800 border border-amber-500/50 rounded-lg p-6 w-full max-w-md shadow-2xl space-y-4">
@@ -453,19 +501,51 @@
         const database = firebase.database();
 
         let usuarioAutenticado = false;
+        let acaoPendentePosSenha = null;
         let currentModule = 'despachos';
         let dadosEquipe = { Juiz: [], Advogado: [], Psicologo: [], Tiros: [] };
 
-        function verificarAutenticacao() {
-            if (usuarioAutenticado) return true;
-            const senhaDigitada = prompt("Insira a senha de acesso do Gerenciamento:");
-            if (senhaDigitada === SENHA_GERENCIAMENTO) {
-                usuarioAutenticado = true;
-                return true;
-            } else {
-                alert("Senha Incorreta! Acesso negado.");
-                return false;
+        // Controle do Modal de Senha com máscara (*)
+        function solicitarAutenticacao(callbackSucesso) {
+            if (usuarioAutenticado) {
+                callbackSucesso();
+                return;
             }
+            acaoPendentePosSenha = callbackSucesso;
+            const modal = document.getElementById("modalSenha");
+            const input = document.getElementById("inputSenhaAdmin");
+            const erro = document.getElementById("erroSenhaAdmin");
+
+            input.value = "";
+            erro.classList.add("hidden");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+            setTimeout(() => input.focus(), 50);
+        }
+
+        function confirmarSenhaAdmin() {
+            const input = document.getElementById("inputSenhaAdmin");
+            const erro = document.getElementById("erroSenhaAdmin");
+
+            if (input.value === SENHA_GERENCIAMENTO) {
+                usuarioAutenticado = true;
+                fecharModalSenha();
+                if (typeof acaoPendentePosSenha === "function") {
+                    const fn = acaoPendentePosSenha;
+                    acaoPendentePosSenha = null;
+                    fn();
+                }
+            } else {
+                erro.classList.remove("hidden");
+                input.value = "";
+                input.focus();
+            }
+        }
+
+        function fecharModalSenha() {
+            const modal = document.getElementById("modalSenha");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
         }
 
         function toggleCadFuncaoField() {
@@ -622,46 +702,46 @@
             mostrarToast();
         }
 
-        // Alterna entre Ativo e Inativo rapidamente
-        async function alternarStatusInativo(tipo, index) {
-            if (!verificarAutenticacao()) return;
-            const membro = dadosEquipe[tipo][index];
-            if (!membro) return;
+        function alternarStatusInativo(tipo, index) {
+            solicitarAutenticacao(async () => {
+                const membro = dadosEquipe[tipo][index];
+                if (!membro) return;
 
-            membro.inativo = !membro.inativo;
-            await salvarNaNuvem();
-            mostrarToast();
+                membro.inativo = !membro.inativo;
+                await salvarNaNuvem();
+                mostrarToast();
+            });
         }
 
-        async function removerMembro(tipo, index) {
-            if (!verificarAutenticacao()) return;
-            if (!confirm("Tem certeza que deseja excluir permanentemente este integrante? Se quiser apenas ocultá-lo das seleções, use o botão 'Inativar'.")) return;
-            dadosEquipe[tipo].splice(index, 1);
-            await salvarNaNuvem();
-            mostrarToast();
+        function removerMembro(tipo, index) {
+            solicitarAutenticacao(async () => {
+                if (!confirm("Tem certeza que deseja excluir permanentemente este integrante? Se quiser apenas ocultá-lo das seleções, use o botão 'Inativar'.")) return;
+                dadosEquipe[tipo].splice(index, 1);
+                await salvarNaNuvem();
+                mostrarToast();
+            });
         }
 
-        /* Funcionalidades de Editar e Mover Integrante */
         function abrirModalEdicao(tipo, index) {
-            if (!verificarAutenticacao()) return;
-            
-            const membro = dadosEquipe[tipo][index];
-            if (!membro) return;
+            solicitarAutenticacao(() => {
+                const membro = dadosEquipe[tipo][index];
+                if (!membro) return;
 
-            document.getElementById("editTipoOriginal").value = tipo;
-            document.getElementById("editIndexOriginal").value = index;
+                document.getElementById("editTipoOriginal").value = tipo;
+                document.getElementById("editIndexOriginal").value = index;
 
-            document.getElementById("editTipo").value = tipo;
-            document.getElementById("editStatus").value = membro.inativo ? "inativo" : "ativo";
-            document.getElementById("editNome").value = membro.nome ? membro.nome.toUpperCase() : "";
-            document.getElementById("editIdInGame").value = membro.idInGame || "";
-            document.getElementById("editIdDiscord").value = membro.id || "";
-            document.getElementById("editFuncao").value = membro.funcao || "";
+                document.getElementById("editTipo").value = tipo;
+                document.getElementById("editStatus").value = membro.inativo ? "inativo" : "ativo";
+                document.getElementById("editNome").value = membro.nome ? membro.nome.toUpperCase() : "";
+                document.getElementById("editIdInGame").value = membro.idInGame || "";
+                document.getElementById("editIdDiscord").value = membro.id || "";
+                document.getElementById("editFuncao").value = membro.funcao || "";
 
-            toggleEditFuncaoField();
-            const modal = document.getElementById("modalEdicao");
-            modal.classList.remove("hidden");
-            modal.classList.add("flex");
+                toggleEditFuncaoField();
+                const modal = document.getElementById("modalEdicao");
+                modal.classList.remove("hidden");
+                modal.classList.add("flex");
+            });
         }
 
         function fecharModalEdicao() {
@@ -800,7 +880,7 @@
                 toggleManualInput('ReabAdv');
             }
 
-            // Renderiza Lista Completa na Aba Gerenciar Equipe (Ativos + Inativos com controles)
+            // Renderiza Lista Completa na Aba Gerenciar Equipe
             const listaVisual = document.getElementById("listaMembrosVisual");
             if (listaVisual) {
                 listaVisual.innerHTML = "";
@@ -833,7 +913,6 @@
                         `;
                         boxCategoria.appendChild(tituloCategoria);
 
-                        // Ordena para mostrar Ativos primeiro e Inativos logo abaixo
                         const membrosComIndice = membrosFiltrados.map((m, idx) => ({ membro: m, index: idx }));
                         membrosComIndice.sort((a, b) => Number(Boolean(a.membro.inativo)) - Number(Boolean(b.membro.inativo)));
 
@@ -907,11 +986,7 @@
             return `<@${cleanId}>`;
         }
 
-        function switchModule(moduleName, element) {
-            if (moduleName === 'gerenciamento') {
-                if (!verificarAutenticacao()) return;
-            }
-
+        function aplicarTrocaAba(moduleName, element) {
             currentModule = moduleName;
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-bold');
@@ -953,6 +1028,14 @@
             atualizarSelectsEListas();
         }
 
+        function switchModule(moduleName, element) {
+            if (moduleName === 'gerenciamento') {
+                solicitarAutenticacao(() => aplicarTrocaAba(moduleName, element));
+                return;
+            }
+            aplicarTrocaAba(moduleName, element);
+        }
+
         function toggleFields() {
             const status = document.getElementById("statusSelect").value;
             const elPsi = document.getElementById("fieldPsicologoCompleto");
@@ -976,11 +1059,14 @@
             newRow.innerHTML = `
                 <div class="flex-1 min-w-[120px]">
                     <label class="block text-xs text-slate-400 mb-1">Horas</label>
-                    <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                    <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
                 </div>
                 <div class="flex-1 min-w-[120px]">
                     <label class="block text-xs text-slate-400 mb-1">Minutos</label>
-                    <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                    <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
+                </div>
+                <div class="pb-2 text-xs font-mono text-amber-400/90 min-w-[95px] text-right">
+                    <span class="lbl-meses-unitario">0 meses</span>
                 </div>
                 <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
                     Excluir
@@ -997,11 +1083,33 @@
 
         function liveCalculateReab() {
             let totalMinutos = 0;
-            document.querySelectorAll(".prisaon-row").forEach(row => {
+            const listaUnitariaEl = document.getElementById("lblMesesUnitariosLista");
+            if (listaUnitariaEl) listaUnitariaEl.innerHTML = "";
+
+            const rows = document.querySelectorAll(".prisaon-row");
+            if (rows.length === 0 && listaUnitariaEl) {
+                listaUnitariaEl.innerHTML = '<span class="text-slate-500">Nenhuma prisão adicionada</span>';
+            }
+
+            rows.forEach((row, index) => {
                 const horas = parseInt(row.querySelector(".input-horas").value) || 0;
                 const minutes = parseInt(row.querySelector(".input-minutos").value) || 0;
-                totalMinutos += (horas * 60) + minutes;
+                const mesesLinha = (horas * 60) + minutes;
+                totalMinutos += mesesLinha;
+
+                const lblUnitarioLinha = row.querySelector(".lbl-meses-unitario");
+                if (lblUnitarioLinha) {
+                    lblUnitarioLinha.innerText = `${mesesLinha} ${mesesLinha === 1 ? 'mês' : 'meses'}`;
+                }
+
+                if (listaUnitariaEl) {
+                    const badge = document.createElement("span");
+                    badge.className = "bg-slate-900 border border-slate-700 px-2 py-0.5 rounded text-amber-400 font-mono";
+                    badge.innerText = `Prisão ${index + 1}: ${mesesLinha} ${mesesLinha === 1 ? 'mês' : 'meses'}`;
+                    listaUnitariaEl.appendChild(badge);
+                }
             });
+
             const meses = totalMinutos;
             const taxaTotal = meses * 28000;
             document.getElementById("lblMeses").innerText = meses;
@@ -1230,41 +1338,43 @@
             setTimeout(() => { toast.classList.add("hidden"); }, 3000);
         }
 
-        function clearAll() {
+        function resetarAbaDespachos() {
+            document.getElementById("statusSelect").value = "1";
             document.getElementById("nomeAutor").value = "";
             document.getElementById("passaporteAutor").value = "";
             document.getElementById("idAutor").value = "";
             
-            document.getElementById("selectAdvogado").value = "manual";
             document.getElementById("nomeAdvogadoManual").value = "";
             document.getElementById("idInGameAdvogadoManual").value = "";
             document.getElementById("idAdvogadoManual").value = "";
             
-            document.getElementById("selectJuiz").value = "manual";
             document.getElementById("nomeJuizManual").value = "";
             document.getElementById("idInGameJuizManual").value = "";
             document.getElementById("idJuizManual").value = "";
             
-            document.getElementById("selectPsicologo").value = "manual";
             document.getElementById("nomePsicologoManual").value = "";
             document.getElementById("idInGamePsicologoManual").value = "";
             document.getElementById("idPsicologoManual").value = "";
             
-            document.getElementById("selectTiros").value = "manual";
             document.getElementById("nomeTirosManual").value = "";
             document.getElementById("funcaoTirosManual").value = "";
             document.getElementById("idInGameTirosManual").value = "";
             document.getElementById("idTirosManual").value = "";
-            
-            atualizarSelectsEListas();
 
             document.getElementById("txtArmamento").value = "PX4 com 80 munições";
+            document.getElementById("outputText").value = "";
+            document.getElementById("outputText2").value = "";
+            document.getElementById("outputContainer").classList.add("hidden");
             
-            document.getElementById("selectReabJuiz").value = "manual";
+            toggleFields();
+            atualizarSelectsEListas();
+            mostrarToast();
+        }
+
+        function resetarAbaCalculadora() {
             document.getElementById("reabJuizNomeManual").value = "";
             document.getElementById("reabJuizIdInGameManual").value = "";
             document.getElementById("reabJuizIdManual").value = "";
-            document.getElementById("selectReabAdv").value = "manual";
             document.getElementById("reabAdvNomeManual").value = "";
             document.getElementById("reabAdvIdInGameManual").value = "";
             document.getElementById("reabAdvIdManual").value = "";
@@ -1277,11 +1387,14 @@
                 <div class="prisaon-row flex flex-wrap items-end gap-3 bg-slate-900/60 p-3 rounded-lg border border-slate-700">
                     <div class="flex-1 min-w-[120px]">
                         <label class="block text-xs text-slate-400 mb-1">Horas</label>
-                        <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                        <input type="number" class="input-horas w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
                     </div>
                     <div class="flex-1 min-w-[120px]">
                         <label class="block text-xs text-slate-400 mb-1">Minutos</label>
-                        <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" value="0" min="0" oninput="liveCalculateReab()">
+                        <input type="number" class="input-minutos w-full bg-slate-900 border border-slate-700 rounded p-2 text-white focus:outline-none focus:border-amber-500" placeholder="0" min="0" oninput="liveCalculateReab()">
+                    </div>
+                    <div class="pb-2 text-xs font-mono text-amber-400/90 min-w-[95px] text-right">
+                        <span class="lbl-meses-unitario">0 meses</span>
                     </div>
                     <button onclick="removePrisaoRow(this)" class="bg-red-900/70 hover:bg-red-800 text-red-200 border border-red-700 px-3 py-2 rounded text-xs font-bold transition">
                         Excluir
@@ -1289,12 +1402,23 @@
                 </div>
             `;
 
-            liveCalculateReab();
+            document.getElementById("outputText").value = "";
+            document.getElementById("outputText2").value = "";
             document.getElementById("outputContainer").classList.add("hidden");
+
+            atualizarSelectsEListas();
+            liveCalculateReab();
+            mostrarToast();
+        }
+
+        function clearAll() {
+            resetarAbaDespachos();
+            resetarAbaCalculadora();
         }
 
         window.onload = function() {
             toggleFields();
+            liveCalculateReab();
         };
     </script>
 </body>
